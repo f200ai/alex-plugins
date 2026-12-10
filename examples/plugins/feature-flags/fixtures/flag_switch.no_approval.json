@@ -1,0 +1,4 @@
+{
+  "arguments": { "project": "checkout", "environment": "staging", "flag": "search-reranker", "state": "off" },
+  "expect": { "is_error": true }
+}

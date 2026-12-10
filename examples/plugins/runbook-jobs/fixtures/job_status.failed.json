@@ -1,0 +1,7 @@
+{
+  "arguments": { "execution_id": "exec-9002" },
+  "expect": {
+    "is_error": false,
+    "structured_content": { "job_id": "reindex-search", "state": "failed", "finished": true, "ok": false }
+  }
+}

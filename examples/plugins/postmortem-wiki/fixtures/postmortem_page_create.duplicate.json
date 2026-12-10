@@ -1,0 +1,11 @@
+{
+  "arguments": {
+    "space": "SRE",
+    "parent_id": "100",
+    "title": "INC-2041 again",
+    "incident_id": "INC-2041",
+    "body_markdown": "A second page for the same incident."
+  },
+  "caller": { "approval_id": "apr-fixture-2" },
+  "expect": { "is_error": true }
+}

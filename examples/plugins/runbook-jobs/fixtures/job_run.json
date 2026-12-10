@@ -1,0 +1,14 @@
+{
+  "arguments": { "job_id": "restart-checkout-pods", "reason": "Demo of an approved run" },
+  "caller": { "approval_id": "apr-demo-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "job_id": "restart-checkout-pods",
+      "state": "running",
+      "started": true,
+      "approval_id": "apr-demo-1"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "status_host": "fixture",
+      "checked_at": "2026-12-01T10:00:00.000Z",
+      "component_count": 7,
+      "counts": {
+        "major_outage": 0,
+        "partial_outage": 0,
+        "unknown": 1,
+        "degraded_performance": 1,
+        "under_maintenance": 0,
+        "operational": 5
+      },
+      "verdict": "degraded",
+      "ok": false,
+      "not_ok_count": 2,
+      "not_ok_components": [
+        {
+          "id": "warehouse-sync",
+          "name": "Warehouse stock sync",
+          "group": "Core",
+          "status": "unknown",
+          "reported_status": "no_data"
+        },
+        {
+          "id": "search",
+          "name": "Product search",
+          "group": "Shop",
+          "status": "degraded_performance",
+          "reported_status": "degraded_performance"
+        }
+      ],
+      "open_incident_count": 1,
+      "open_incidents": [
+        {
+          "id": "inc-fx-0007",
+          "title": "Product search is slow",
+          "status": "monitoring",
+          "impact": "minor",
+          "component_ids": ["search"],
+          "created_at": "2026-12-01T07:40:00Z",
+          "approval_id": null,
+          "requested_by": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "arguments": { "backups": [] },
+  "expect": { "is_error": true }
+}

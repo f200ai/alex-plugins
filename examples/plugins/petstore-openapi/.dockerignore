@@ -1,0 +1,13 @@
+node_modules
+fixtures
+test
+.alex
+.env
+.env.*
+.git
+.github
+.gitignore
+.dockerignore
+Dockerfile
+*.md
+openapi.yaml

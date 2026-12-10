@@ -1,0 +1,53 @@
+{
+  "arguments": {
+    "changes": [
+      {
+        "resource": "arn:aws:ec2:eu-central-1:111122223333:security-group/sg-0a1b2c3d4e5f60718",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "account": "111122223333",
+        "region": "eu-central-1",
+        "who": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_NetworkAdmin/oleh",
+        "when": "2026-11-30T18:02:11Z",
+        "tags": {
+          "owner": "platform-team",
+          "cost-center": "CC-1040",
+          "environment": "prod",
+          "data-classification": "internal"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "ok": true,
+      "counts": { "sanctioned_exception": 1, "real_drift": 0 },
+      "results": [
+        {
+          "resource": "arn:aws:ec2:eu-central-1:111122223333:security-group/sg-0a1b2c3d4e5f60718",
+          "resource_type": "AWS::EC2::SecurityGroup",
+          "account": "111122223333",
+          "region": "eu-central-1",
+          "who": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_NetworkAdmin/oleh",
+          "when": "2026-11-30T18:02:11Z",
+          "tags": {
+            "owner": "platform-team",
+            "cost-center": "CC-1040",
+            "environment": "prod",
+            "data-classification": "internal"
+          },
+          "verdict": "sanctioned_exception",
+          "reason": "exception EXC-101 (owner platform-team@example.com) covers it until 2026-12-15T00:00:00Z",
+          "exception": {
+            "id": "EXC-101",
+            "owner": "platform-team@example.com",
+            "reason": "Temporary 443 ingress for the vendor VPN cutover, CHG-8812",
+            "expires": "2026-12-15T00:00:00Z",
+            "resource_pattern": "arn:aws:ec2:eu-central-1:111122223333:security-group/sg-0a1b2c3d4e5f60718"
+          },
+          "tag_problems": []
+        }
+      ]
+    }
+  }
+}

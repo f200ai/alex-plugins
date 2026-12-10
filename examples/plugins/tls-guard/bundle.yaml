@@ -1,0 +1,67 @@
+# tls-guard: a read-only plugin bundle over certificate transparency (crt.sh).
+#
+# What it can and cannot see: a bundle only sends HTTPS requests to the hosts it lists and maps
+# the JSON answer. Pure HTTP cannot inspect TLS: it cannot open a handshake to your endpoint and
+# read the certificate, chain, protocol or ciphers the server presents. What it can read is the
+# public certificate transparency log, i.e. every certificate a public CA issued for a name, with
+# its issuer and validity. That answers "which certificates exist for this domain and when do they
+# expire", not "which certificate does this endpoint serve right now".
+#
+# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/plugins/bundles.md.
+name: tls-guard
+version: 1.0.0
+description: Certificates issued for a domain, from the crt.sh certificate transparency search. Read-only.
+egress:
+  - crt.sh
+audit:
+  arguments: redacted
+http_tools:
+  - name: certificates
+    tier: read
+    description: >-
+      Unexpired certificates issued for a domain, from public certificate transparency logs (crt.sh).
+      Use %.example.com for every subdomain. This is the CT log, not a TLS handshake: it cannot say
+      which certificate an endpoint serves.
+    input_schema:
+      type: object
+      required: [domain]
+      additionalProperties: false
+      properties:
+        domain:
+          type: string
+          description: Domain name, e.g. example.com, or %.example.com for its subdomains.
+          minLength: 3
+          maxLength: 253
+          pattern: "^(%\\.)?[A-Za-z0-9.-]+$"
+    request:
+      method: GET
+      url: "https://crt.sh/?q={{input.domain}}&output=json&exclude=expired"
+    result:
+      fields:
+        certificates_total: "#"
+      items:
+        from: ""
+        limit: 100
+        fields:
+          id: /id
+          issuer: /issuer_name
+          common_name: /common_name
+          names: /name_value
+          serial: /serial_number
+          not_before: /not_before
+          not_after: /not_after
+    limits:
+      max_response_bytes: 1048576
+      timeout_seconds: 30
+agents:
+  - name: cert-expiry
+    description: Lists the certificates of a domain that expire soonest and who issued them.
+    tools: [certificates]
+    system_prompt: |
+      You check certificate expiry for the domains the user names, using only the certificates
+      tool. For each domain call it once with the domain and once with %.<domain> when the user
+      asks about subdomains. Report the certificates that expire within 30 days first, with
+      common name, issuer, not_after and the crt.sh id. Say plainly that this is the public
+      certificate transparency log: it lists what was issued, not what an endpoint serves, and a
+      private CA's certificates never appear in it. When certificates_total is larger than the
+      items returned, say how many were left out.

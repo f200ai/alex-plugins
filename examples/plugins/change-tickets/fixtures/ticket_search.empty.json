@@ -1,0 +1,15 @@
+{
+  "arguments": { "service": "ledger", "status": "open" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "tracker_host": "tracker.example.com",
+      "scope": { "type": "change", "service": "ledger", "status": "open", "limit": 20 },
+      "total_matching": 0,
+      "returned": 0,
+      "truncated": false,
+      "tickets": []
+    }
+  }
+}

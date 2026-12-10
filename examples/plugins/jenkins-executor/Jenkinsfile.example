@@ -1,0 +1,141 @@
+// Jenkins stays the runner: plan here, Alex judges and approves, apply here only when approved.
+// Guide: docs/integrations/jenkins.md. Read its "Not available yet" section before you rely on this file.
+//
+// Credentials (Jenkins credentials store, never pipeline arguments or job parameters):
+//   alex-api-token  secret text, a bearer token for the Alex API.
+// NOT AVAILABLE YET: a long-lived service credential for pipelines. Today the token is a user login token
+// that expires (docs/AGENT_ERGONOMICS.md). Put whatever token your Alex admin issues in that credential.
+//
+// Two ways to run this job:
+//   1. By a person or a schedule, ALEX_APPROVAL_ID empty: plan, policy check, then stop.
+//   2. By the jenkins-executor plugin (jenkins_job_trigger) after an approver approved the change in Alex.
+//      The plugin sets ALEX_APPROVAL_ID, ALEX_CALL_ID and ALEX_REQUESTED_BY. The same job then applies.
+// Restrict "Build" on this job to the plugin's Jenkins user: Jenkins cannot verify ALEX_APPROVAL_ID itself,
+// so anyone who may build the job could type a value into it.
+
+pipeline {
+  agent any
+
+  parameters {
+    string(name: 'TF_WORKSPACE', defaultValue: 'prod', description: 'Terraform workspace')
+    string(name: 'PLAN_COMMIT', defaultValue: '', description: 'Commit the approved plan was made from')
+    string(name: 'ALEX_APPROVAL_ID', defaultValue: '', description: 'Set by the Alex plugin only')
+    string(name: 'ALEX_CALL_ID', defaultValue: '', description: 'Set by the Alex plugin only')
+    string(name: 'ALEX_REQUESTED_BY', defaultValue: '', description: 'Set by the Alex plugin only')
+  }
+
+  environment {
+    // API base of your Alex install, including any path prefix, for example https://alex.example.com/api
+    ALEX_API_URL = 'https://alex.example.com/api'
+    ALEX_PROJECT = 'infra'
+    ALEX_ENV = "${params.TF_WORKSPACE}"
+  }
+
+  options {
+    timeout(time: 2, unit: 'HOURS')
+    disableConcurrentBuilds()
+  }
+
+  stages {
+    stage('Plan') {
+      steps {
+        sh '''
+          set -eu
+          terraform init -input=false
+          terraform workspace select "$TF_WORKSPACE"
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > plan.json
+          git rev-parse HEAD > plan.commit
+        '''
+        archiveArtifacts artifacts: 'plan.commit', allowEmptyArchive: false
+      }
+    }
+
+    stage('Policy check in Alex') {
+      steps {
+        withCredentials([string(credentialsId: 'alex-api-token', variable: 'ALEX_TOKEN')]) {
+          // Real route: POST /v1/changes/policies/check (cmd/alexd/endpoints/v1/iac_policy.go).
+          // Body: kind, project, env, subject. For kind "plan" the subject is the plan JSON with
+          // resource_changes. The answer is wrapped as {"data": {...verdict...}}.
+          sh '''
+            set -eu
+            jq -n --arg project "$ALEX_PROJECT" --arg env "$ALEX_ENV" --slurpfile plan plan.json \
+              '{kind:"plan", project:$project, env:$env, subject:$plan[0]}' > check-request.json
+            curl -fsS -X POST "$ALEX_API_URL/v1/changes/policies/check" \
+              -H "Authorization: Bearer $ALEX_TOKEN" -H 'Content-Type: application/json' \
+              --data @check-request.json > verdict.json
+            jq '.data | {allowed, denied, required_approvals, approvers, unknown, blocking}' verdict.json
+          '''
+          script {
+            // Unknown is not ok: Alex sets allowed=false when it could not establish something.
+            // allowed=false with denied=false means "needs the named approvals", not "refused".
+            env.POLICY_ALLOWED = sh(script: "jq -r '.data.allowed' verdict.json", returnStdout: true).trim()
+            env.POLICY_DENIED = sh(script: "jq -r '.data.denied' verdict.json", returnStdout: true).trim()
+            if (env.POLICY_DENIED != 'false') {
+              error('Alex policy denied this plan. See verdict.json.')
+            }
+          }
+        }
+        archiveArtifacts artifacts: 'verdict.json', allowEmptyArchive: false
+      }
+    }
+
+    stage('Submit plan for approval') {
+      when { expression { return !params.ALEX_APPROVAL_ID?.trim() } }
+      steps {
+        // NOT AVAILABLE YET: there is no REST route or MCP tool that takes this plan, opens an approval
+        // for it and returns an approval id. The policy check above creates no approval.
+        // What exists instead: an approver (or an agent acting for one) calls, over MCP,
+        //   mcp_connection_run action=upstream_call connection=<jenkins-executor connection>
+        //     tool=jenkins_job_trigger arguments={"job":"<this job>","parameters":{"TF_WORKSPACE":"...","PLAN_COMMIT":"<plan.commit>"}}
+        // That call waits for approval in Alex. After the approval, the plugin starts this job with
+        // ALEX_APPROVAL_ID set, and the Apply stage below runs.
+        echo 'Plan and policy check done. Waiting for an approver in Alex; nothing was applied.'
+      }
+    }
+
+    stage('Wait for the verdict') {
+      when { expression { return params.ALEX_APPROVAL_ID?.trim() } }
+      steps {
+        withCredentials([string(credentialsId: 'alex-api-token', variable: 'ALEX_TOKEN')]) {
+          // NOT AVAILABLE YET: approval state over REST. The only reader is the MCP tool
+          //   change_approval_show view=await id=<approval id> timeout_seconds=50
+          // which answers outcome: approved, denied, expired, cancelled or open (open: call again).
+          // A pipeline would call it as an MCP tools/call over HTTP at $ALEX_API_URL/v1/mcp; that needs an
+          // MCP session and a bearer token, and no ready-made CLI for it ships with Alex. Wire it here:
+          //   ALEX_OUTCOME = <outcome from change_approval_show>
+          // Until then the stage fails closed unless the plugin started this build.
+          script {
+            if (!params.ALEX_CALL_ID?.trim() || !params.ALEX_REQUESTED_BY?.trim()) {
+              error('ALEX_APPROVAL_ID is set without the other plugin parameters. Refusing to apply.')
+            }
+            // The approval itself was enforced by Alex before the plugin started this build: the plugin
+            // refuses a trigger without an approved request. Restrict "Build" permission on this job to the
+            // plugin's Jenkins user, or anyone who can start it by hand can fill these parameters in.
+            echo "Applying under Alex approval ${params.ALEX_APPROVAL_ID}, requested by ${params.ALEX_REQUESTED_BY}"
+          }
+        }
+      }
+    }
+
+    stage('Apply') {
+      when { expression { return params.ALEX_APPROVAL_ID?.trim() } }
+      steps {
+        // Alex does not compare the applied plan with the approved one. Apply the saved plan of THIS build
+        // and check that its commit is the one the approver saw.
+        sh '''
+          set -eu
+          test -n "$PLAN_COMMIT" || { echo 'PLAN_COMMIT is required'; exit 1; }
+          test "$(cat plan.commit)" = "$PLAN_COMMIT" || { echo 'plan commit differs from the approved one'; exit 1; }
+          terraform apply -input=false tfplan
+        '''
+      }
+    }
+  }
+
+  post {
+    always {
+      echo "Alex approval: ${params.ALEX_APPROVAL_ID ?: 'none'}, requested by: ${params.ALEX_REQUESTED_BY ?: 'n/a'}"
+    }
+  }
+}

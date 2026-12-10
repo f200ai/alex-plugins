@@ -1,0 +1,20 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "within_days": 30,
+      "scope": { "configured": 7, "checked": 7, "selection": "all configured" },
+      "ok": false,
+      "counts": { "total": 7, "healthy": 3, "expiring": 2, "expired": 1, "unreachable": 1, "untrusted": 1 },
+      "not_ok": [
+        "pay.example.com:8443",
+        "legacy-sftp.example.com:443",
+        "api.example.com:443",
+        "cdn.example.com:443",
+        "intranet.example.com:443"
+      ]
+    }
+  }
+}

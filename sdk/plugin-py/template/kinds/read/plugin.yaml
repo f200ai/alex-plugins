@@ -1,0 +1,16 @@
+name: my-plugin
+version: 0.1.0
+sdk: '1.1'
+tools:
+- name: status_get
+  title: Get the status of a service
+  tier: read
+  default_access: allow
+  description: Returns the status of a service and who asked for it.
+  examples:
+  - arguments:
+      service: billing
+    description: The status of the billing service.
+  idempotent: true
+audit:
+  arguments: hash

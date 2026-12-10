@@ -1,0 +1,16 @@
+{
+  "arguments": {
+    "petId": 42
+  },
+  "caller": {
+    "approval_id": "apr-fixture-1"
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "approval_id": "apr-fixture-1",
+      "source": "fixture",
+      "subject": "DELETE /pets/{petId}"
+    }
+  }
+}

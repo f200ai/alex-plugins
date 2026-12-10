@@ -1,0 +1,10 @@
+{
+  "arguments": {
+    "space": "SRE",
+    "parent_id": "100",
+    "title": "INC-2090: Unapproved page",
+    "incident_id": "INC-2090",
+    "body_markdown": "No approval on this call."
+  },
+  "expect": { "is_error": true }
+}

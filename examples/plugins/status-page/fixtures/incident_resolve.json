@@ -1,0 +1,19 @@
+{
+  "arguments": {
+    "incident_id": "inc-fx-0007",
+    "message": "Search response times are back to normal."
+  },
+  "caller": { "approval_id": "apr-fx-0052" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "status_host": "fixture",
+      "incident_id": "inc-fx-0007",
+      "title": "Product search is slow",
+      "resolved_at": "2026-12-01T10:00:00.000Z",
+      "components_restored": ["search"],
+      "opened_with_approval_id": null,
+      "approval_id": "apr-fx-0052"
+    }
+  }
+}

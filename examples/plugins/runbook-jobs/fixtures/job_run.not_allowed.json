@@ -1,0 +1,5 @@
+{
+  "arguments": { "job_id": "db-failover" },
+  "caller": { "approval_id": "apr-demo-2" },
+  "expect": { "is_error": true }
+}

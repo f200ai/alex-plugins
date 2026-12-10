@@ -1,0 +1,20 @@
+name: my-plugin
+version: 0.1.0
+sdk: '1.1'
+tools:
+  - name: secret_rotation_check
+    title: Check secret rotation
+    tier: read
+    default_access: allow
+    description: Answers whether every given secret was rotated within the allowed age, with the ones that were not.
+    examples:
+      - arguments:
+          secrets:
+            - name: db-password
+              rotated_days_ago: 12
+            - name: api-key
+              rotated_days_ago: 200
+        description: One secret in time, one overdue.
+    idempotent: true
+audit:
+  arguments: hash

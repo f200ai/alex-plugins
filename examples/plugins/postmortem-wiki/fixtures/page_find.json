@@ -1,0 +1,13 @@
+{
+  "arguments": { "space": "SRE", "incident_id": "INC-2041" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "wiki_host": "wiki.fixture.invalid",
+      "space": "SRE",
+      "count": 1,
+      "found": true
+    }
+  }
+}

@@ -1,0 +1,442 @@
+{
+  "description": "Manifest v1. `definitions`: a plugin definition and the manifest the SDK must generate from it. `problems`: a manifest and the fields the SDK's validator must name, sorted.",
+  "constants": {
+    "uri": "alex-plugin://manifest",
+    "mime_type": "application/yaml",
+    "file": "plugin.yaml",
+    "sdk": "1.1",
+    "schema_sha256": "2f116789f9be41f66c1da06d39fd3ff59b71b6e231fd54b631e00ec03c05c7b6"
+  },
+  "definitions": [
+    {
+      "name": "one read tool, every default",
+      "plugin": { "name": "minimal", "version": "0.1.0" },
+      "tools": [
+        {
+          "name": "status_get",
+          "tier": "read",
+          "description": "Returns the status of a service."
+        }
+      ],
+      "manifest": {
+        "name": "minimal",
+        "version": "0.1.0",
+        "sdk": "1.1",
+        "tools": [
+          {
+            "name": "status_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Returns the status of a service."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      }
+    },
+    {
+      "name": "three tiers, secrets, egress and redacted audit",
+      "plugin": {
+        "name": "acme-erp",
+        "version": "1.4.0-rc.1+build.7",
+        "secrets": [
+          {
+            "name": "ERP_API_TOKEN",
+            "description": "Service token from the ERP admin console."
+          }
+        ],
+        "egress": [
+          "erp.example.com",
+          "*.erp-cdn.example.com",
+          "10.20.0.15"
+        ],
+        "audit_arguments": "redacted"
+      },
+      "tools": [
+        {
+          "name": "erp_orders_list",
+          "tier": "read",
+          "description": "Lists purchase orders."
+        },
+        {
+          "name": "erp_order_update",
+          "tier": "change",
+          "description": "Changes one purchase order."
+        },
+        {
+          "name": "erp_order_cancel",
+          "tier": "destructive",
+          "description": "Cancels a purchase order."
+        }
+      ],
+      "manifest": {
+        "name": "acme-erp",
+        "version": "1.4.0-rc.1+build.7",
+        "sdk": "1.1",
+        "tools": [
+          {
+            "name": "erp_orders_list",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Lists purchase orders."
+          },
+          {
+            "name": "erp_order_update",
+            "tier": "change",
+            "default_access": "ask",
+            "description": "Changes one purchase order."
+          },
+          {
+            "name": "erp_order_cancel",
+            "tier": "destructive",
+            "default_access": "deny",
+            "description": "Cancels a purchase order."
+          }
+        ],
+        "secrets": [
+          {
+            "name": "ERP_API_TOKEN",
+            "description": "Service token from the ERP admin console."
+          }
+        ],
+        "egress": [
+          "erp.example.com",
+          "*.erp-cdn.example.com",
+          "10.20.0.15"
+        ],
+        "audit": { "arguments": "redacted" }
+      }
+    },
+    {
+      "name": "an author sets default_access per tool",
+      "plugin": { "name": "cmdb", "version": "2.0.0" },
+      "tools": [
+        {
+          "name": "owner_find",
+          "tier": "read",
+          "default_access": "ask",
+          "description": "Finds the owner."
+        },
+        {
+          "name": "ticket_create",
+          "tier": "change",
+          "default_access": "deny",
+          "description": "Opens a ticket."
+        }
+      ],
+      "manifest": {
+        "name": "cmdb",
+        "version": "2.0.0",
+        "sdk": "1.1",
+        "tools": [
+          {
+            "name": "owner_find",
+            "tier": "read",
+            "default_access": "ask",
+            "description": "Finds the owner."
+          },
+          {
+            "name": "ticket_create",
+            "tier": "change",
+            "default_access": "deny",
+            "description": "Opens a ticket."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      }
+    },
+    {
+      "name": "settings, an optional secret and tool title, examples, timeout and idempotent",
+      "plugin": {
+        "name": "acme-orders",
+        "version": "1.0.0",
+        "secrets": [
+          { "name": "ORDERS_TOKEN", "description": "API token." },
+          { "name": "ORDERS_AUDIT_TOKEN", "description": "Token of the audit feed.", "optional": true }
+        ],
+        "config": [
+          { "name": "ORDERS_BASE_URL", "description": "Base URL of the API.", "type": "string", "required": true },
+          { "name": "ORDERS_PAGE_SIZE", "description": "Items per page.", "type": "number", "default": 100 },
+          { "name": "ORDERS_DRAFTS", "description": "Include drafts.", "type": "boolean", "default": false },
+          {
+            "name": "ORDERS_REGION",
+            "description": "Region of the API.",
+            "type": "enum",
+            "enum": ["eu", "us"],
+            "default": "eu"
+          }
+        ],
+        "egress": ["orders.example.com"]
+      },
+      "tools": [
+        {
+          "name": "orders_list",
+          "title": "List orders",
+          "tier": "read",
+          "description": "Lists orders of a store.",
+          "examples": [{ "arguments": { "store": "12" }, "description": "Orders of store 12." }],
+          "timeout_seconds": 120,
+          "idempotent": true
+        }
+      ],
+      "manifest": {
+        "name": "acme-orders",
+        "version": "1.0.0",
+        "sdk": "1.1",
+        "tools": [
+          {
+            "name": "orders_list",
+            "title": "List orders",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Lists orders of a store.",
+            "examples": [{ "arguments": { "store": "12" }, "description": "Orders of store 12." }],
+            "timeout_seconds": 120,
+            "idempotent": true
+          }
+        ],
+        "secrets": [
+          { "name": "ORDERS_TOKEN", "description": "API token." },
+          { "name": "ORDERS_AUDIT_TOKEN", "description": "Token of the audit feed.", "optional": true }
+        ],
+        "config": [
+          { "name": "ORDERS_BASE_URL", "description": "Base URL of the API.", "type": "string", "required": true },
+          { "name": "ORDERS_PAGE_SIZE", "description": "Items per page.", "type": "number", "default": 100 },
+          { "name": "ORDERS_DRAFTS", "description": "Include drafts.", "type": "boolean", "default": false },
+          {
+            "name": "ORDERS_REGION",
+            "description": "Region of the API.",
+            "type": "enum",
+            "enum": ["eu", "us"],
+            "default": "eu"
+          }
+        ],
+        "egress": ["orders.example.com"],
+        "audit": { "arguments": "hash" }
+      }
+    }
+  ],
+  "problems": [
+    {
+      "name": "settings and tool extras",
+      "manifest": {
+        "name": "bad-settings",
+        "version": "1.0.0",
+        "sdk": "1.1",
+        "tools": [
+          {
+            "name": "a_get",
+            "title": " ",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a.",
+            "examples": [{ "description": "No arguments key." }],
+            "timeout_seconds": 3600
+          }
+        ],
+        "secrets": [{ "name": "A_TOKEN", "description": "Token." }],
+        "config": [
+          { "name": "A_TOKEN", "description": "Clashes with the secret.", "type": "string" },
+          { "name": "ALEX_REGION", "description": "Reserved prefix.", "type": "enum" },
+          { "name": "A_SIZE", "description": "Required with a default.", "type": "number", "required": true, "default": "100" },
+          { "name": "A_MODE", "description": "Unknown type.", "type": "list" },
+          { "name": "A_KIND", "description": "Values on a string.", "type": "string", "enum": ["x", "x"] }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": [
+        "config[0].name",
+        "config[1].enum",
+        "config[1].name",
+        "config[2].default",
+        "config[2].default",
+        "config[3].type",
+        "config[4].enum",
+        "config[4].enum[1]",
+        "tools[0].examples[0].arguments",
+        "tools[0].timeout_seconds",
+        "tools[0].title"
+      ]
+    },
+    {
+      "name": "a valid manifest has no problems",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": []
+    },
+    {
+      "name": "name, version and sdk",
+      "manifest": {
+        "name": "Bad_Name",
+        "version": "v1.0",
+        "sdk": "2",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": ["name", "sdk", "version"]
+    },
+    {
+      "name": "a name may not end with a dash",
+      "manifest": {
+        "name": "plugin-",
+        "version": "1.0.0",
+        "sdk": "1.3",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": ["name"]
+    },
+    {
+      "name": "no tools",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": ["tools"]
+    },
+    {
+      "name": "draft is not a tier; access, description and duplicate names",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "draft",
+            "default_access": "maybe",
+            "description": " "
+          },
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          },
+          {
+            "name": "has space",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads b."
+          }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": [
+        "tools[0].default_access",
+        "tools[0].description",
+        "tools[0].tier",
+        "tools[1].name",
+        "tools[2].name"
+      ]
+    },
+    {
+      "name": "secret names",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "secrets": [
+          { "name": "lower_case", "description": "A token." },
+          { "name": "TOKEN", "description": "" },
+          { "name": "TOKEN", "description": "A token." }
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": ["secrets[0].name", "secrets[1].description", "secrets[2].name"]
+    },
+    {
+      "name": "egress hosts",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "egress": [
+          "erp.example.com",
+          "https://erp.example.com",
+          "erp.example.com:8443",
+          "*.com",
+          "999.1.1.1",
+          "1.2.3",
+          "*.10.0.0.1",
+          "erp.example.com",
+          "ERP.example.com",
+          "10.20.0.15"
+        ],
+        "audit": { "arguments": "hash" }
+      },
+      "fields": [
+        "egress[1]",
+        "egress[2]",
+        "egress[3]",
+        "egress[4]",
+        "egress[5]",
+        "egress[6]",
+        "egress[7]",
+        "egress[8]"
+      ]
+    },
+    {
+      "name": "audit mode",
+      "manifest": {
+        "name": "ok-plugin",
+        "version": "1.0.0",
+        "sdk": "1",
+        "tools": [
+          {
+            "name": "a_get",
+            "tier": "read",
+            "default_access": "allow",
+            "description": "Reads a."
+          }
+        ],
+        "audit": { "arguments": "raw" }
+      },
+      "fields": ["audit.arguments"]
+    }
+  ]
+}

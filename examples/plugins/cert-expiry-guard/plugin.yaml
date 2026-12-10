@@ -1,0 +1,33 @@
+name: cert-expiry-guard
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: cert_expiry_check
+    title: Check TLS certificate expiry
+    tier: read
+    default_access: allow
+    description: "Opens a TLS handshake to each configured endpoint and reports its certificate: issuer, names, end of validity, days left and state (healthy, expiring, expired or unreachable), most urgent first. Returns one verdict: ok is true only when every endpoint is healthy and trusted."
+    examples:
+      - arguments: {}
+        description: Every configured certificate, expiring within 30 days.
+      - arguments:
+          hosts:
+            - www.example.com
+          within_days: 14
+        description: One host, a two-week window.
+    idempotent: true
+config:
+  - name: CERT_HOSTS
+    description: Endpoints to check, comma separated host or host:port (443 by default). Every host must be under egress.
+    type: string
+    required: true
+egress:
+  - api.example.com
+  - cdn.example.com
+  - id.example.com
+  - intranet.example.com
+  - legacy-sftp.example.com
+  - pay.example.com
+  - www.example.com
+audit:
+  arguments: hash

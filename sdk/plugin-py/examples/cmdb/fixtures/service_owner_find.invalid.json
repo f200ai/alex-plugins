@@ -1,0 +1,4 @@
+{
+  "arguments": { "service": "Not A Service" },
+  "expect": { "is_error": true }
+}

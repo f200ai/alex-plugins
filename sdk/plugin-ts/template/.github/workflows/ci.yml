@@ -1,0 +1,58 @@
+# Checks of the plugin on every pull request and on main: types, the manifest, the tools against the
+# manifest and the fixtures, and that the image builds.
+# The runner needs the alex CLI on PATH (put it into the runner image); the job fails without it.
+name: plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Manifest
+        run: alex plugin validate
+
+      - name: Lint
+        run: alex plugin lint
+
+      - name: Tools and fixtures
+        run: alex plugin test
+
+      - name: Image
+        run: docker build -t plugin:ci .
+
+      - name: Image starts with a read-only root filesystem
+        run: |
+          docker run -d --name plugin-ci --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -p 8080:8080 -e ALEX_ISSUER=https://alex.invalid -e ALEX_PLUGIN_AUDIENCE=plugin:ci plugin:ci
+          for i in $(seq 1 30); do
+            if wget -q -O /dev/null http://127.0.0.1:8080/healthz; then exit 0; fi
+            sleep 1
+          done
+          docker logs plugin-ci
+          exit 1

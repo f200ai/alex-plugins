@@ -1,0 +1,23 @@
+{
+  "arguments": {
+    "title": "Card payments failing for some customers",
+    "message": "Some card payments are declined at checkout. We are investigating.",
+    "impact": "major",
+    "component_ids": ["payments", "checkout"]
+  },
+  "caller": { "approval_id": "apr-fx-0051" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "status_host": "fixture",
+      "incident_id": "inc-fx-0008",
+      "status": "investigating",
+      "components": [
+        { "id": "payments", "name": "Card payments", "status_before": "operational", "status_after": "partial_outage" },
+        { "id": "checkout", "name": "Checkout", "status_before": "operational", "status_after": "partial_outage" }
+      ],
+      "approval_id": "apr-fx-0051",
+      "requested_by": "alex-plugin-test@localhost"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "arguments": { "tag": "kubernetes" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "total": 2,
+      "jobs": [
+        { "id": "restart-checkout-pods", "runnable": true },
+        { "id": "scale-workers", "runnable": true }
+      ]
+    }
+  }
+}

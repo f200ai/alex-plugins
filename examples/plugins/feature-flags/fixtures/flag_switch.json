@@ -1,0 +1,22 @@
+{
+  "arguments": {
+    "project": "checkout",
+    "environment": "staging",
+    "flag": "legacy-cart-api",
+    "state": "on",
+    "reason": "Demo of an approved switch"
+  },
+  "caller": { "approval_id": "apr-demo-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "flag": "legacy-cart-api",
+      "previous_state": "off",
+      "state": "on",
+      "changed": true,
+      "approval_id": "apr-demo-1",
+      "requested_by": "alex-plugin-test@localhost"
+    }
+  }
+}

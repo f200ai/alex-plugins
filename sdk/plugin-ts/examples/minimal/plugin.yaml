@@ -1,0 +1,10 @@
+name: minimal
+version: 0.1.0
+sdk: "1.1"
+tools:
+  - name: status_get
+    tier: read
+    default_access: allow
+    description: Returns the status of a service.
+audit:
+  arguments: hash

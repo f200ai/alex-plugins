@@ -1,0 +1,4 @@
+{
+  "arguments": { "repo": "example-org/infra-live", "pull_request": 412 },
+  "expect": { "is_error": true }
+}

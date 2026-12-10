@@ -1,0 +1,12 @@
+{
+  "arguments": { "space": "SRE", "title": "kafka" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "count": 0,
+      "found": false,
+      "message": "no page in space SRE on wiki.fixture.invalid where title contains \"kafka\""
+    }
+  }
+}

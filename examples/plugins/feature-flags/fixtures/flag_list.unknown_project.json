@@ -1,0 +1,4 @@
+{
+  "arguments": { "project": "payments", "environment": "production" },
+  "expect": { "is_error": true }
+}

@@ -1,0 +1,42 @@
+{
+  "arguments": {
+    "project": "checkout",
+    "environment": "production",
+    "around": "2026-11-30T14:05:00Z",
+    "window_minutes": 15
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "mode": "around",
+      "window": { "from": "2026-11-30T13:50:00.000Z", "to": "2026-11-30T14:20:00.000Z" },
+      "count": 2,
+      "flip_count": 2,
+      "changes": [
+        {
+          "id": "chg-2104",
+          "flag": "search-reranker",
+          "at": "2026-11-30T14:09:00.000Z",
+          "actor": "olena.bondar@example.com",
+          "kind": "flip",
+          "from_state": "on",
+          "to_state": "off",
+          "comment": "Latency of the search API above SLO",
+          "minutes_from_around": 4
+        },
+        {
+          "id": "chg-2103",
+          "flag": "payment-retry-v2",
+          "at": "2026-11-30T14:02:00.000Z",
+          "actor": "dmytro.shevchenko@example.com",
+          "kind": "flip",
+          "from_state": "off",
+          "to_state": "on",
+          "comment": "Enable retries for the card gateway",
+          "minutes_from_around": -3
+        }
+      ]
+    }
+  }
+}

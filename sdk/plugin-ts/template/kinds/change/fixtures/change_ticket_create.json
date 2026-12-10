@@ -1,0 +1,8 @@
+{
+  "arguments": { "service": "billing", "summary": "Raise the pod limit to 12" },
+  "caller": { "approval_id": "apr-fixture-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": { "ticket_id": "CHG-0001", "service": "billing", "approval_id": "apr-fixture-1" }
+  }
+}

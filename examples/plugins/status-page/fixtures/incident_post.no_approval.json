@@ -1,0 +1,9 @@
+{
+  "arguments": {
+    "title": "Card payments failing for some customers",
+    "message": "Some card payments are declined at checkout. We are investigating.",
+    "impact": "major",
+    "component_ids": ["payments"]
+  },
+  "expect": { "is_error": true }
+}

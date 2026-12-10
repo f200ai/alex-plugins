@@ -1,0 +1,8 @@
+{
+  "arguments": {
+    "team": "payments",
+    "destination": { "kind": "page", "id": "OPS-ONCALL" },
+    "text": "Handoff without an approval: must be refused."
+  },
+  "expect": { "is_error": true }
+}

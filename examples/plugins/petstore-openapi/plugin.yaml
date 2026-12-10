@@ -1,0 +1,55 @@
+name: petstore-openapi
+version: 0.1.0
+sdk: "1.1"
+tools:
+  - name: list_pets
+    title: Lists the pets of the store, filtered by status
+    tier: read
+    default_access: allow
+    description: Lists the pets of the store, filtered by status.
+    examples:
+      - arguments: {}
+        description: An example call of GET /pets.
+    idempotent: true
+  - name: create_pet
+    title: Adds a pet to the store
+    tier: change
+    default_access: ask
+    description: Adds a pet to the store.
+    examples:
+      - arguments:
+          body:
+            name: Rex
+        description: An example call of POST /pets.
+  - name: get_pet
+    title: Returns one pet with its status
+    tier: read
+    default_access: allow
+    description: Returns one pet with its status.
+    examples:
+      - arguments:
+          petId: 42
+        description: An example call of GET /pets/{petId}.
+    idempotent: true
+  - name: delete_pet
+    title: Removes a pet from the store
+    tier: destructive
+    default_access: deny
+    description: Removes a pet from the store.
+    examples:
+      - arguments:
+          petId: 42
+        description: An example call of DELETE /pets/{petId}.
+    idempotent: true
+secrets:
+  - name: PETSTORE_OPENAPI_API_TOKEN
+    description: Bearer token of Petstore API.
+config:
+  - name: PETSTORE_OPENAPI_BASE_URL
+    description: Base URL of Petstore API. Its host must be in egress.
+    type: string
+    default: https://petstore.example.com/v2
+egress:
+  - petstore.example.com
+audit:
+  arguments: hash

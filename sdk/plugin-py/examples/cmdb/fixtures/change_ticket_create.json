@@ -1,0 +1,13 @@
+{
+  "arguments": { "service": "checkout", "summary": "Raise the pod limit to 12" },
+  "caller": { "approval_id": "appr-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "ticket_id": "CHG-0001",
+      "status": "new",
+      "service": "checkout",
+      "approval_id": "appr-1"
+    }
+  }
+}

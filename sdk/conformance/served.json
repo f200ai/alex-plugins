@@ -1,0 +1,202 @@
+{
+  "description": "A plugin served over streamable HTTP at /mcp and driven by the SDK language's official MCP client. The harness implements the two tools below with the SDK, starts the plugin with caller verification against a local install (see caller.json for how tokens are signed), and checks every `expect`. note_get returns {note: <the argument>, read_by: <caller sub>, call_id: <caller call id>}. note_set returns {saved: true, note: <the argument>}; with the argument note = \"broken\" its handler returns {saved: \"yes\"}, which does not match the output schema; with note = \"boom\" its handler raises a plain error with the message \"storage is down\" (a crash); with note = \"missing\" it raises the SDK refusal with reason not_found and the message \"no note named missing\". A crash answers `<tool>: internal error (call <call id>)` and never the error text; a refusal answers `<tool>: refused (<reason>): <message>` with `_meta[\"ai.f200.alex/refusal\"] = {reason}`.",
+  "plugin": { "name": "conformance", "version": "1.2.3" },
+  "tools": [
+    {
+      "name": "note_get",
+      "tier": "read",
+      "description": "Returns a note.",
+      "input": { "note": "string" },
+      "output": { "note": "string", "read_by": "string", "call_id": "string" }
+    },
+    {
+      "name": "note_set",
+      "tier": "change",
+      "description": "Saves a note.",
+      "input": { "note": "string" },
+      "output": { "saved": "boolean", "note": "string" }
+    }
+  ],
+  "expect": {
+    "mcp_path": "/mcp",
+    "health": {
+      "path": "/healthz",
+      "body": { "status": "ok", "plugin": "conformance", "version": "1.2.3" }
+    },
+    "manifest_resource": {
+      "uri": "alex-plugin://manifest",
+      "mime_type": "application/yaml"
+    },
+    "manifest": {
+      "name": "conformance",
+      "version": "1.2.3",
+      "sdk": "1.1",
+      "tools": [
+        {
+          "name": "note_get",
+          "tier": "read",
+          "default_access": "allow",
+          "description": "Returns a note."
+        },
+        {
+          "name": "note_set",
+          "tier": "change",
+          "default_access": "ask",
+          "description": "Saves a note."
+        }
+      ],
+      "audit": { "arguments": "hash" }
+    },
+    "tools": [
+      {
+        "name": "note_get",
+        "description": "Returns a note.",
+        "annotations": { "readOnlyHint": true, "destructiveHint": false },
+        "input_required": ["note"],
+        "output_required": ["call_id", "note", "read_by"]
+      },
+      {
+        "name": "note_set",
+        "description": "Saves a note.",
+        "annotations": { "readOnlyHint": false, "destructiveHint": false },
+        "input_required": ["note"],
+        "output_required": ["note", "saved"]
+      }
+    ]
+  },
+  "calls": [
+    {
+      "name": "a read with a valid token returns structured content and the caller",
+      "tool": "note_get",
+      "arguments": { "note": "hello" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": {
+        "is_error": false,
+        "structured_content": {
+          "note": "hello",
+          "read_by": "user-42",
+          "call_id": "call-0001"
+        },
+        "text_is_json_of_structured_content": true
+      }
+    },
+    {
+      "name": "a change with a valid token",
+      "tool": "note_set",
+      "arguments": { "note": "hello" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "call_id": "call-0002" }
+      },
+      "expect": {
+        "is_error": false,
+        "structured_content": { "saved": true, "note": "hello" }
+      }
+    },
+    {
+      "name": "a call without a token never reaches the handler",
+      "tool": "note_get",
+      "arguments": { "note": "hello" },
+      "token": { "kind": "none" },
+      "expect": {
+        "is_error": true,
+        "text_contains": "missing",
+        "handler_called": false
+      }
+    },
+    {
+      "name": "a token for another plugin never reaches the handler",
+      "tool": "note_set",
+      "arguments": { "note": "hello" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "aud": "plugin:conn-other" }
+      },
+      "expect": {
+        "is_error": true,
+        "text_contains": "audience",
+        "handler_called": false
+      }
+    },
+    {
+      "name": "an expired token never reaches the handler",
+      "tool": "note_get",
+      "arguments": { "note": "hello" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": -120,
+        "claims": {}
+      },
+      "expect": {
+        "is_error": true,
+        "text_contains": "expired",
+        "handler_called": false
+      }
+    },
+    {
+      "name": "a result that does not match the output schema is an error, not structured content",
+      "tool": "note_set",
+      "arguments": { "note": "broken" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": {
+        "is_error": true,
+        "text_contains": "output schema",
+        "handler_called": true
+      }
+    },
+    {
+      "name": "a handler crash is a generic error that names the tool and the call, never the error text",
+      "tool": "note_set",
+      "arguments": { "note": "boom" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": {
+        "is_error": true,
+        "text_contains": "note_set: internal error (call ",
+        "text_excludes": "storage is down",
+        "handler_called": true
+      }
+    },
+    {
+      "name": "a refusal is an error result with its stable reason and its message",
+      "tool": "note_set",
+      "arguments": { "note": "missing" },
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": {
+        "is_error": true,
+        "text_contains": "note_set: refused (not_found): no note named missing",
+        "refusal_reason": "not_found",
+        "handler_called": true
+      }
+    }
+  ],
+  "logs": {
+    "description": "After the calls above, every log line is one JSON object with ts, level, msg, plugin and plugin_version. Lines of a call that passed caller verification carry tool and call_id. No line contains a caller token.",
+    "required_fields": ["ts", "level", "msg", "plugin", "plugin_version"],
+    "call_fields": ["tool", "call_id"]
+  }
+}

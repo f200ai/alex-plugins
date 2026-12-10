@@ -1,0 +1,11 @@
+{
+  "arguments": { "changes": [] },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "ok": true,
+      "total": 0,
+      "message": "no changes given: nothing checked against policy default-v1 and 4 entries of the register at exceptions.example.com, as of 2026-12-01T09:00:00Z"
+    }
+  }
+}

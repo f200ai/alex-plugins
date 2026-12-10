@@ -1,0 +1,14 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "upstream_host": "fixture",
+      "allow_list_from": "fixture default (RUNBOOK_JOBS_ALLOW unset)",
+      "total": 6,
+      "runnable_count": 5,
+      "hidden_dangerous": 2
+    }
+  }
+}

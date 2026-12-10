@@ -1,0 +1,6 @@
+{
+  "arguments": { "hosts": ["evil.example"] },
+  "expect": {
+    "is_error": true
+  }
+}

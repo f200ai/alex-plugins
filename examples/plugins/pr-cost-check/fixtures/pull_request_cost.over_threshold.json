@@ -1,0 +1,13 @@
+{
+  "arguments": { "repo": "example-org/infra-live", "pull_request": 418, "plan_ref": "example-org/infra-live#418" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "monthly_delta": 693.89,
+      "verdict": "fail",
+      "ok": false,
+      "unpriced_count": 0
+    }
+  }
+}

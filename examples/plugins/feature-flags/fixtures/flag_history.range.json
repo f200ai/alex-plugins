@@ -1,0 +1,12 @@
+{
+  "arguments": {
+    "project": "checkout",
+    "environment": "production",
+    "since": "2026-11-27T00:00:00Z",
+    "until": "2026-11-30T23:59:59Z"
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": { "source": "fixture", "mode": "range", "count": 5, "flip_count": 3, "truncated": false }
+  }
+}

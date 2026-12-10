@@ -1,0 +1,36 @@
+name: service-catalog
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: service_owner
+    title: Who owns a service
+    tier: read
+    default_access: allow
+    description: "Who owns a service: team, on-call, tier and runbook, from the service catalog. ok is true only when the service is in the catalog and all four are known; what is missing is named in unknown. A service the catalog does not have is a result with found false, the place looked in and close names."
+    examples:
+      - arguments:
+          service: checkout
+        description: Who owns checkout, and who is on call for it.
+    idempotent: true
+  - name: service_dependencies
+    title: What a service depends on
+    tier: read
+    default_access: allow
+    description: What a service depends on (upstream) and what depends on it (downstream), from the service catalog, each with a count and the critical ones named. ok is true only when the service is in the catalog and every edge says whether it is critical; unclassified edges are named. A service the catalog does not have is a result with found false, the place looked in and close names.
+    examples:
+      - arguments:
+          service: payments
+        description: The critical dependencies of payments.
+    idempotent: true
+secrets:
+  - name: CATALOG_TOKEN
+    description: Bearer token with read access to the catalog.
+config:
+  - name: CATALOG_URL
+    description: Base URL of the catalog, https. Its host must be listed under egress.
+    type: string
+    default: https://catalog.example.com
+egress:
+  - catalog.example.com
+audit:
+  arguments: hash

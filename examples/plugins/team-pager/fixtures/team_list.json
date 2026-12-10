@@ -1,0 +1,17 @@
+{
+  "arguments": {},
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "pager_host": "pager.fixture.invalid",
+      "count": 4,
+      "message": "4 teams on pager.fixture.invalid; nobody on call for data",
+      "teams": [
+        { "id": "data", "name": "Data", "on_call": null },
+        { "id": "payments", "name": "Payments", "on_call": "marta.shevchuk" },
+        { "id": "platform", "name": "Platform", "on_call": "oleh.kovalenko" },
+        { "id": "security", "name": "Security", "on_call": "iryna.bondar" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "arguments": { "team": "payments", "at": "2026-12-02T10:00:00Z" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "team": "payments",
+      "role": "primary",
+      "oncall_host": "fixture",
+      "at": "2026-12-02T10:00:00.000Z",
+      "window_to": "2026-12-09T10:00:00.000Z",
+      "current": {
+        "name": "Dmytro Shevchenko",
+        "start": "2026-11-30T09:00:00.000Z",
+        "end": "2026-12-07T09:00:00.000Z",
+        "hours": 168
+      },
+      "next": { "name": "Olena Kovalenko", "start": "2026-12-07T09:00:00.000Z", "end": "2026-12-14T09:00:00.000Z" },
+      "next_starts_in_minutes": 7140,
+      "coverage_at": "covered",
+      "gap_count": 0,
+      "unparseable_count": 0,
+      "ok": true
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "plugin name, unique in an install",
+      "pattern": "^[a-z][a-z0-9-]{0,62}[a-z0-9]$"
+    },
+    "version": {
+      "type": "string",
+      "description": "plugin version, semantic versioning 2.0.0",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "sdk": {
+      "type": "string",
+      "description": "plugin SDK contract the plugin was built against, MAJOR or MAJOR.MINOR; manifest v1 is major 1",
+      "pattern": "^1(\\.(0|[1-9][0-9]*))?$"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "tool name exactly as the MCP server lists it",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "title": {
+            "type": "string",
+            "description": "short human title shown instead of the name",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "tier": {
+            "type": "string",
+            "description": "what the tool can do: read, change or destructive; never lower than the server's MCP annotations say",
+            "enum": [
+              "read",
+              "change",
+              "destructive"
+            ]
+          },
+          "default_access": {
+            "type": "string",
+            "description": "what happens to a call before an admin sets a policy: allow, ask or deny",
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "one line for the admin who reviews the plugin",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "arguments": {
+                  "type": "object",
+                  "description": "call arguments, valid against the tool's input schema",
+                  "additionalProperties": true
+                },
+                "description": {
+                  "type": "string",
+                  "description": "what this call answers, in one line",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "required": [
+                "arguments",
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            "description": "example calls, shown in tool search and show",
+            "maxItems": 5
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "description": "how long one call may run before it is cancelled; left out means the SDK default",
+            "minimum": 1,
+            "maximum": 900
+          },
+          "idempotent": {
+            "type": "boolean",
+            "description": "true when repeating a call with the same arguments has no further effect"
+          }
+        },
+        "required": [
+          "name",
+          "tier",
+          "default_access",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "every tool the MCP server lists; a listed tool that is absent here fails the check",
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "environment-style name the runtime delivers the secret under",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "description": "what the secret is and where an admin gets it",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "true when the plugin starts and works without it; left out means required"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "credentials the plugin needs, by name",
+      "maxItems": 64
+    },
+    "config": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "environment-style name the runtime delivers the value under",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "description": "what the setting changes, for the admin who sets it",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "type": {
+            "type": "string",
+            "description": "string, number, boolean or enum",
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "enum"
+            ]
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "the accepted values of an enum setting; only with type enum",
+            "maxItems": 64
+          },
+          "default": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ],
+            "description": "value used when the admin sets none; of the setting's type"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "true when the plugin does not start until the admin sets a value; never with a default"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "description": "non-secret settings an install admin sets per connection",
+      "maxItems": 64
+    },
+    "egress": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+      },
+      "description": "hosts the plugin may connect to; a leading *. matches subdomains; anything else is blocked",
+      "maxItems": 64
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "arguments": {
+          "type": "string",
+          "description": "how call arguments are kept in the audit log: hash (SHA-256 of the arguments) or redacted (arguments with secret-looking values removed)",
+          "enum": [
+            "hash",
+            "redacted"
+          ]
+        }
+      },
+      "description": "how calls are recorded",
+      "required": [
+        "arguments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$id": "https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F200 plugin manifest v1",
+  "required": [
+    "name",
+    "version",
+    "sdk",
+    "tools",
+    "audit"
+  ],
+  "additionalProperties": false
+}

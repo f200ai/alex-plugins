@@ -1,0 +1,89 @@
+{
+  "arguments": {
+    "changes": [
+      {
+        "resource": "arn:aws:ec2:eu-central-1:111122223333:security-group/sg-0a1b2c3d4e5f60718",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "account": "111122223333",
+        "region": "eu-central-1",
+        "who": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_NetworkAdmin/oleh",
+        "when": "2026-11-30T18:02:11Z",
+        "tags": {
+          "owner": "platform-team",
+          "cost-center": "CC-1040",
+          "environment": "prod",
+          "data-classification": "internal"
+        }
+      },
+      {
+        "resource": "arn:aws:rds:eu-central-1:111122223333:db:orders-primary",
+        "resource_type": "AWS::RDS::DBInstance",
+        "account": "111122223333",
+        "region": "eu-central-1",
+        "who": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_DBA/marta",
+        "when": "2026-11-29T07:45:00Z",
+        "tags": {
+          "owner": "payments-team",
+          "cost-center": "CC-2210",
+          "environment": "prod",
+          "data-classification": "restricted"
+        }
+      },
+      {
+        "resource": "arn:aws:s3:::analytics-scratch-2026-q4",
+        "resource_type": "AWS::S3::Bucket",
+        "account": "111122223333",
+        "region": "eu-central-1",
+        "who": "arn:aws:sts::111122223333:assumed-role/SageMakerExecution/notebook-7",
+        "when": "2026-11-30T11:20:41Z",
+        "tags": { "owner": "data-team", "environment": "sandbox" }
+      },
+      {
+        "resource": "arn:aws:lambda:eu-central-1:444455556666:function:legacy-invoice-sync",
+        "resource_type": "AWS::Lambda::Function",
+        "account": "444455556666",
+        "region": "eu-central-1",
+        "who": "arn:aws:iam::444455556666:user/integration-bot",
+        "when": "2026-11-28T23:10:05Z",
+        "tags": {
+          "owner": "integrations-team",
+          "cost-center": "CC-3300",
+          "environment": "prod",
+          "data-classification": "confidential"
+        }
+      },
+      {
+        "resource": "arn:aws:iam::111122223333:role/ci-deploy-temp",
+        "resource_type": "AWS::IAM::Role",
+        "account": "111122223333",
+        "region": "us-east-1",
+        "who": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_Admin/andrii",
+        "when": "2026-11-30T22:51:37Z",
+        "tags": { "owner": "andrii" }
+      }
+    ]
+  },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "register_host": "exceptions.example.com",
+      "as_of": "2026-12-01T09:00:00Z",
+      "ok": false,
+      "total": 5,
+      "counts": {
+        "real_drift": 1,
+        "expired_exception": 1,
+        "unknown": 1,
+        "policy_violation": 1,
+        "sanctioned_exception": 1
+      },
+      "not_ok": ["real_drift", "expired_exception", "unknown"],
+      "unknown": [
+        {
+          "resource": "arn:aws:lambda:eu-central-1:444455556666:function:legacy-invoice-sync",
+          "reason": "exception EXC-104 matches, but its expiry \"end of Q1\" is not a date"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,75 @@
+# vendor-status: a read-only plugin bundle over GitHub's public status page.
+#
+# It answers "is it GitHub or is it us" while a pipeline or a deploy is failing. No secret, no
+# server: two HTTPS reads of www.githubstatus.com, mapped to a short list each.
+#
+# Check:  mcp_connection_show view=bundle_check bundle=<this file's text>
+# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/plugins/bundles.md.
+# A locked-down install also needs www.githubstatus.com in its egress policy (component aidevops).
+name: vendor-status
+version: 1.1.0
+description: GitHub component health and unresolved incidents, from its public status page. Read-only.
+egress: [www.githubstatus.com]
+audit: {arguments: redacted}
+http_tools:
+  - name: component_health
+    tier: read
+    description: Health of every GitHub component (Actions, API requests, Git operations, ...) from www.githubstatus.com.
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties: {}
+    request:
+      method: GET
+      url: "https://www.githubstatus.com/api/v2/components.json"
+    result:
+      fields:
+        page: /page/name
+        page_updated_at: /page/updated_at
+        components_total: "#/components"
+      items:
+        from: /components
+        limit: 50
+        fields:
+          name: /name
+          status: /status
+          updated_at: /updated_at
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}
+  - name: unresolved_incidents
+    tier: read
+    description: Incidents GitHub has declared and not yet resolved, with impact, latest update and link.
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties: {}
+    request:
+      method: GET
+      url: "https://www.githubstatus.com/api/v2/incidents/unresolved.json"
+    result:
+      fields:
+        page: /page/name
+        page_updated_at: /page/updated_at
+        unresolved_total: "#/incidents"
+      items:
+        from: /incidents
+        limit: 20
+        fields:
+          name: /name
+          status: /status
+          impact: /impact
+          started_at: /started_at
+          updated_at: /updated_at
+          latest_update: /incident_updates/0/body
+          link: /shortlink
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}
+agents:
+  - name: vendor-triage
+    description: Says whether a failing pipeline is explained by a GitHub outage.
+    tools: [unresolved_incidents, component_health]
+    system_prompt: |
+      When a CI run, webhook or deploy fails, call unresolved_incidents first and component_health second.
+      Name every open incident with its impact, latest update and link, and every component whose status
+      is not operational. Ignore the placeholder component "Visit www.githubstatus.com for more information".
+      State the page_updated_at time the answer is based on.
+      If there is no open incident and every component is operational, say plainly that GitHub reports
+      no problem and the cause is on our side.

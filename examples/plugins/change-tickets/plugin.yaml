@@ -1,0 +1,35 @@
+name: change-tickets
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: ticket_search
+    title: Search change tickets
+    tier: read
+    default_access: allow
+    description: Searches change tickets in the tracker by text, service and status, newest first. Returns how many match, how many came back, and counts by status and by risk; a status or risk the tracker uses that the plugin does not know is counted as unknown and the ticket named.
+    examples:
+      - arguments:
+          service: payments
+        description: Recent change tickets of payments, with counts by status.
+      - arguments:
+          status: open
+          limit: 50
+        description: Every open change ticket, up to fifty.
+    idempotent: true
+  - name: change_ticket_create
+    title: Open a change ticket
+    tier: change
+    default_access: ask
+    description: Opens a change ticket for an approved change. Refused with approval_required when the call carries no approval. The ticket records the Alex approval id, the call id and the requester; ok is true only when the tracker stored all three.
+secrets:
+  - name: TRACKER_TOKEN
+    description: Bearer token of the tracker user the plugin acts as.
+config:
+  - name: TRACKER_URL
+    description: Base URL of the tracker, https. Its host must be listed under egress.
+    type: string
+    default: https://tracker.example.com
+egress:
+  - tracker.example.com
+audit:
+  arguments: hash

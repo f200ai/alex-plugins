@@ -1,0 +1,109 @@
+openapi: 3.1.0
+info:
+  title: Petstore API
+  version: 2.0.0
+  description: A small pet inventory, the input of "alex plugin init --from-openapi".
+servers:
+  - url: https://petstore.example.com/v2
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Pet:
+      type: object
+      required: [id, name, status]
+      properties:
+        id:
+          type: integer
+          example: 42
+        name:
+          type: string
+          example: Rex
+        status:
+          type: string
+          enum: [available, pending, sold]
+        tags:
+          type: array
+          items:
+            type: string
+    NewPet:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Name of the pet.
+          example: Rex
+        status:
+          type: string
+          enum: [available, pending, sold]
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      summary: Lists the pets of the store, filtered by status.
+      parameters:
+        - name: status
+          in: query
+          description: Only pets with this status.
+          schema:
+            type: string
+            enum: [available, pending, sold]
+        - name: limit
+          in: query
+          description: Most pets to return.
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: The pets.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pet'
+    post:
+      operationId: createPet
+      summary: Adds a pet to the store.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPet'
+      responses:
+        '201':
+          description: The new pet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        description: Id of the pet.
+        schema:
+          type: integer
+          example: 42
+    get:
+      operationId: getPet
+      summary: Returns one pet with its status.
+      responses:
+        '200':
+          description: The pet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+    delete:
+      operationId: deletePet
+      summary: Removes a pet from the store.
+      responses:
+        '204':
+          description: Removed.

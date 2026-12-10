@@ -1,0 +1,7 @@
+{
+  "arguments": { "service": "billing" },
+  "expect": {
+    "is_error": false,
+    "structured_content": { "service": "billing", "healthy": true }
+  }
+}

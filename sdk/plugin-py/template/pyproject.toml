@@ -1,0 +1,38 @@
+[project]
+name = "my-plugin"
+version = "0.1.0"
+description = "An Agent Alex plugin: an MCP server plus plugin.yaml."
+requires-python = ">=3.12"
+dependencies = [
+  "alex-plugin>=0.2,<0.3",
+  "pydantic>=2.14,<3",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2",
+  "ruff>=0.17",
+]
+
+# The plugin is the script plugin.py, not an installable package.
+[tool.uv]
+package = false
+
+# alex-plugin is not on PyPI. It comes from the tagged SDK release in the plugins repository, so a package of
+# the same name published by someone else is never installed.
+[tool.uv.sources]
+alex-plugin = { git = "https://github.com/f200ai/alex-plugins", subdirectory = "sdk/plugin-py", tag = "alex-plugin-py-v0.2.0" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105"]

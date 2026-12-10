@@ -1,0 +1,28 @@
+{
+  "arguments": { "service": "checkout" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "catalog_host": "catalog.example.com",
+      "service": "checkout",
+      "found": true,
+      "ok": false,
+      "upstream": {
+        "count": 6,
+        "critical_count": 3,
+        "critical": ["inventory", "payments", "pricing"],
+        "unknown_criticality": ["notifications"],
+        "edges": [
+          { "service": "inventory", "criticality": "critical" },
+          { "service": "payments", "criticality": "critical" },
+          { "service": "pricing", "criticality": "critical" },
+          { "service": "notifications", "criticality": "unknown" },
+          { "service": "loyalty", "criticality": "non_critical" },
+          { "service": "search", "criticality": "non_critical" }
+        ]
+      },
+      "downstream": { "count": 0, "critical_count": 0, "critical": [], "unknown_criticality": [], "edges": [] }
+    }
+  }
+}

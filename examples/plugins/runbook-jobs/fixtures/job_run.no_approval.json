@@ -1,0 +1,4 @@
+{
+  "arguments": { "job_id": "restart-checkout-pods" },
+  "expect": { "is_error": true }
+}

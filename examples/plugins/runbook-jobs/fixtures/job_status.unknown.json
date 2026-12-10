@@ -1,0 +1,12 @@
+{
+  "arguments": { "execution_id": "exec-9003" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "state": "unknown",
+      "raw_state": "\"PAUSED_BY_OPERATOR\"",
+      "finished": null,
+      "ok": false
+    }
+  }
+}

@@ -1,0 +1,34 @@
+name: drift-exceptions
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: drift_triage
+    title: Triage drift against the exception register
+    tier: read
+    default_access: allow
+    description: "Judges changes made outside code (console, CLI) against a tagging policy and the exception register. Each change gets one verdict: real_drift, expired_exception, unknown, policy_violation or sanctioned_exception, with the register entry or the tags that decided it. Returns the counts, real drift first; ok is false while anything is real drift, an expired exception or unknown."
+    examples:
+      - arguments:
+          changes:
+            - resource: arn:aws:ec2:eu-central-1:111122223333:security-group/sg-0a1b2c3d4e5f60718
+              resource_type: AWS::EC2::SecurityGroup
+              account: "111122223333"
+              region: eu-central-1
+              who: arn:aws:iam::111122223333:user/oleh
+              when: 2026-11-30T18:02:11Z
+              tags:
+                owner: platform-team
+        description: Is this console change to a security group sanctioned, or real drift?
+    idempotent: true
+secrets:
+  - name: DRIFT_REGISTER_TOKEN
+    description: Bearer token that may read the exception register.
+config:
+  - name: DRIFT_REGISTER_URL
+    description: URL of the exception register JSON, https. Its host must be listed under egress.
+    type: string
+    default: https://exceptions.example.com/register.json
+egress:
+  - exceptions.example.com
+audit:
+  arguments: hash

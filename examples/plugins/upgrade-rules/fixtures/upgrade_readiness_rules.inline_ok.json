@@ -1,0 +1,27 @@
+{
+  "arguments": {
+    "target_version": "v1.30.2",
+    "manifests": [
+      { "apiVersion": "apps/v1", "kind": "Deployment", "name": "checkout-api", "namespace": "payments" },
+      {
+        "apiVersion": "autoscaling/v2",
+        "kind": "HorizontalPodAutoscaler",
+        "name": "checkout-api",
+        "namespace": "payments"
+      },
+      { "apiVersion": "policy/v1", "kind": "PodDisruptionBudget", "name": "checkout-api", "namespace": "payments" }
+    ],
+    "charts": [{ "chart": "cert-manager", "version": "v1.15.3" }]
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "manifests_from": "inline",
+      "target_version": "1.30",
+      "ok": true,
+      "counts": { "pass": 4, "fail": 0, "unknown": 0, "total": 4 },
+      "not_ok": []
+    }
+  }
+}

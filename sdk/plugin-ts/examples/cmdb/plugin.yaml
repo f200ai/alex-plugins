@@ -1,0 +1,36 @@
+name: acme-cmdb
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: service_owner_find
+    title: Find the owner of a service
+    tier: read
+    default_access: allow
+    description: "Finds who owns a service in the CMDB: the team, its mailbox, the person on call and the tier."
+    examples:
+      - arguments:
+          service: checkout
+        description: Who owns the checkout service.
+    idempotent: true
+  - name: change_ticket_create
+    title: Open a change ticket
+    tier: change
+    default_access: ask
+    description: Opens a change ticket for a service in the CMDB, on behalf of the caller.
+    examples:
+      - arguments:
+          service: checkout
+          summary: Raise the pod limit to 12
+        description: A change ticket for the checkout service.
+secrets:
+  - name: CMDB_TOKEN
+    description: Bearer token of the CMDB API.
+config:
+  - name: CMDB_URL
+    description: Base URL of the CMDB API. Its host must be in egress.
+    type: string
+    default: https://cmdb.example.com
+egress:
+  - cmdb.example.com
+audit:
+  arguments: hash

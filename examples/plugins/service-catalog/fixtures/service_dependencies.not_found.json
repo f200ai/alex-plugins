@@ -1,0 +1,20 @@
+{
+  "arguments": { "service": "warehouse" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "service": "warehouse",
+      "found": false,
+      "ok": false,
+      "looked_in": {
+        "catalog_host": "catalog.example.com",
+        "path": "/api/v1/services/warehouse",
+        "catalog_services": 9
+      },
+      "suggestions": [],
+      "upstream": null,
+      "downstream": null
+    }
+  }
+}

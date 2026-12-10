@@ -1,0 +1,15 @@
+{
+  "arguments": { "service": "payments" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "scope": { "type": "change", "service": "payments", "limit": 20 },
+      "total_matching": 2,
+      "returned": 2,
+      "counts_by_status": { "open": 0, "in_progress": 1, "done": 0, "cancelled": 0, "unknown": 1 },
+      "counts_by_risk": { "low": 0, "medium": 0, "high": 2, "unknown": 0 },
+      "unknown_status_keys": ["CHG-1047"]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "arguments": { "service": "checkout" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "service": "checkout",
+      "found": true,
+      "owner": {
+        "team": "payments",
+        "email": "payments@example.com",
+        "on_call": "olena@example.com",
+        "tier": "tier-1"
+      },
+      "source": "fixture"
+    }
+  }
+}

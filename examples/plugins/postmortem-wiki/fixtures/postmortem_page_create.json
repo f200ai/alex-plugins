@@ -1,0 +1,19 @@
+{
+  "arguments": {
+    "space": "SRE",
+    "parent_id": "100",
+    "title": "INC-2077: Queue backlog after the payments deploy",
+    "incident_id": "INC-2077",
+    "body_markdown": "## Summary\nOrders queued for 41 minutes after the 14:02 deploy.\n"
+  },
+  "caller": { "approval_id": "apr-fixture-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "created": true,
+      "approval_id": "apr-fixture-1",
+      "page_url": "https://wiki.fixture.invalid/spaces/SRE/pages/900"
+    }
+  }
+}

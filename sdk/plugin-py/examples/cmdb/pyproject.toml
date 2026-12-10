@@ -1,0 +1,18 @@
+[project]
+name = "acme-cmdb"
+version = "0.2.0"
+description = "The CMDB example plugin of alex-plugin: the Python port of sdk/plugin-ts/examples/cmdb."
+requires-python = ">=3.12"
+dependencies = [
+  "alex-plugin",
+  "pydantic>=2.14,<3",
+]
+
+# The plugin is the script plugin.py, not an installable package.
+[tool.uv]
+package = false
+
+# The example runs against the SDK of this checkout. A plugin outside the repository uses the source
+# that `alex plugin init --lang python` writes instead.
+[tool.uv.sources]
+alex-plugin = { path = "../..", editable = true }

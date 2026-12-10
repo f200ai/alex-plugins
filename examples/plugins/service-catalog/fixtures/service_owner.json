@@ -1,0 +1,19 @@
+{
+  "arguments": { "service": "checkout" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "catalog_host": "catalog.example.com",
+      "service": "checkout",
+      "found": true,
+      "ok": true,
+      "unknown": [],
+      "team": "storefront",
+      "oncall": { "name": "Olena Kovalenko", "contact": "#storefront-oncall" },
+      "tier": "tier-1",
+      "runbook_url": "https://wiki.example.com/runbooks/checkout",
+      "record_updated_at": "2026-11-20T09:00:00.000Z"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "arguments": { "execution_id": "exec-9001" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "job_id": "restart-checkout-pods",
+      "state": "succeeded",
+      "finished": true,
+      "ok": true,
+      "duration_seconds": 151,
+      "approval_id": "apr-7781"
+    }
+  }
+}

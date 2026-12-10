@@ -1,0 +1,4 @@
+{
+  "arguments": { "service": "checkout", "summary": "Raise the pod limit to 12" },
+  "expect": { "is_error": true }
+}

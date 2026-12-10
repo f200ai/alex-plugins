@@ -1,0 +1,26 @@
+{
+  "name": "my-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An Agent Alex plugin: an MCP server plus plugin.yaml.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --import tsx plugin.ts",
+    "manifest": "node --import tsx plugin.ts manifest plugin.yaml",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@f200/alex-plugin": "^0.2.0",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "name": "status_get",
+    "description": "Returns the status of a service.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Service name."
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "healthy": {
+          "type": "boolean"
+        },
+        "checked_by": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "healthy",
+        "checked_by"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
+  }
+]

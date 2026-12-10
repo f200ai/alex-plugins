@@ -1,0 +1,16 @@
+{
+  "arguments": { "service": "ledger" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "service": "ledger",
+      "found": true,
+      "ok": false,
+      "unknown": ["oncall"],
+      "team": "finance-platform",
+      "oncall": null,
+      "tier": "tier-1"
+    }
+  }
+}

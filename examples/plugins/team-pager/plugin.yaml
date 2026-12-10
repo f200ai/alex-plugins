@@ -1,0 +1,40 @@
+name: team-pager
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: page_team
+    title: Page a team
+    tier: change
+    default_access: ask
+    description: "Pages a team: wakes whoever is on call with a summary and a severity. Refused when the call carries no approval, and when the pager has no such team. The page records the approval id, call id and requester. Returns the page id; follow it with page_status."
+  - name: page_status
+    title: Whether a page was acknowledged
+    tier: read
+    default_access: allow
+    description: "Whether a page was acknowledged: yes or no, by whom, when, and the seconds it took. A state the plugin cannot vouch for (an unknown status, no valid acknowledgement time, a page the pager does not have) is state unknown, not acknowledged, with the reason."
+    examples:
+      - arguments:
+          page_id: PG-1001
+        description: Did anyone acknowledge page PG-1001, and how fast?
+    idempotent: true
+  - name: team_list
+    title: List the teams the pager can page
+    tier: read
+    default_access: allow
+    description: Lists the teams the pager can page, sorted by id, with who is on call now, and counts them.
+    examples:
+      - arguments: {}
+        description: Which teams can Alex page, and who is on call for each now?
+    idempotent: true
+secrets:
+  - name: PAGER_API_TOKEN
+    description: API token that may list teams, send pages and read them.
+config:
+  - name: PAGER_URL
+    description: Base URL of the pager REST API, https. Its host must be listed under egress.
+    type: string
+    default: https://pager.example.com
+egress:
+  - pager.example.com
+audit:
+  arguments: hash

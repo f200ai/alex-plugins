@@ -1,0 +1,5 @@
+{
+  "arguments": { "project": "checkout", "environment": "staging", "flag": "new-checkout-flow", "state": "on" },
+  "caller": { "approval_id": "apr-demo-2" },
+  "expect": { "is_error": true }
+}

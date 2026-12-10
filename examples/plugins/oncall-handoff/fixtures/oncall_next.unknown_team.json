@@ -1,0 +1,4 @@
+{
+  "arguments": { "team": "nobody-here", "at": "2026-12-02T10:00:00Z" },
+  "expect": { "is_error": true }
+}

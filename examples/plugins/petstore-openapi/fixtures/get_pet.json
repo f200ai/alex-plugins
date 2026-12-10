@@ -1,0 +1,12 @@
+{
+  "arguments": {
+    "petId": 42
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "subject": "GET /pets/{petId}"
+    }
+  }
+}

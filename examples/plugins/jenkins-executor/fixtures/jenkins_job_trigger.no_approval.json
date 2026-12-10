@@ -1,0 +1,4 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "parameters": { "TF_WORKSPACE": "prod-eu" } },
+  "expect": { "is_error": true }
+}

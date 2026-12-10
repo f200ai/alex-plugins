@@ -1,0 +1,24 @@
+{
+  "arguments": { "service": "payments" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "service": "payments",
+      "found": true,
+      "ok": true,
+      "upstream": {
+        "count": 3,
+        "critical_count": 2,
+        "critical": ["auth", "ledger"],
+        "unknown_criticality": []
+      },
+      "downstream": {
+        "count": 1,
+        "critical_count": 1,
+        "critical": ["checkout"],
+        "unknown_criticality": []
+      }
+    }
+  }
+}

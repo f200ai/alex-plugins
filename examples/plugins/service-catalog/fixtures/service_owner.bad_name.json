@@ -1,0 +1,6 @@
+{
+  "arguments": { "service": "../admin" },
+  "expect": {
+    "is_error": true
+  }
+}

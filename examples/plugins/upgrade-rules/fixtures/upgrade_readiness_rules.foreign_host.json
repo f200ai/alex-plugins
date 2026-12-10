@@ -1,0 +1,7 @@
+{
+  "arguments": {
+    "target_version": "1.29",
+    "manifests_index_url": "https://index.attacker.example/index.json"
+  },
+  "expect": { "is_error": true }
+}

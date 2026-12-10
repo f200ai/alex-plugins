@@ -1,0 +1,18 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "tracker_host": "tracker.example.com",
+      "scope": { "type": "change", "limit": 20 },
+      "total_matching": 7,
+      "returned": 7,
+      "truncated": false,
+      "counts_by_status": { "open": 2, "in_progress": 1, "done": 2, "cancelled": 1, "unknown": 1 },
+      "counts_by_risk": { "low": 1, "medium": 3, "high": 3, "unknown": 0 },
+      "unknown_status_keys": ["CHG-1047"],
+      "unknown_risk_keys": []
+    }
+  }
+}

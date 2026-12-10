@@ -1,0 +1,18 @@
+{
+  "arguments": {
+    "team": "payments",
+    "destination": { "kind": "channel", "id": "#payments-oncall" },
+    "text": "Handoff to Olena: INC-2291 (card auth latency) is mitigated, watch p99 on auth-gateway until Tuesday."
+  },
+  "caller": { "approval_id": "apr-fx-0042" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "team": "payments",
+      "destination": { "kind": "channel", "id": "#payments-oncall" },
+      "handoff_host": "fixture",
+      "approval_id": "apr-fx-0042",
+      "requested_by": "alex-plugin-test@localhost"
+    }
+  }
+}

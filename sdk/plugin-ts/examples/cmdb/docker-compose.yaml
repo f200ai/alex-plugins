@@ -1,0 +1,17 @@
+# The cmdb example plugin in fixture mode: no CMDB needed. Runbook: docs/plugins/poc-runbook.md.
+# Required: ALEX_ISSUER and ALEX_PLUGIN_AUDIENCE. For a real CMDB, drop ALEX_PLUGIN_FIXTURES and set
+# CMDB_TOKEN (and CMDB_URL when it is not https://cmdb.example.com).
+#   docker compose -f examples/cmdb/docker-compose.yaml up --build -d
+services:
+  plugin:
+    build:
+      context: ../..
+      dockerfile: examples/cmdb/Dockerfile
+    environment:
+      PORT: '8080'
+      ALEX_PLUGIN_FIXTURES: '1'
+      ALEX_ISSUER: ${ALEX_ISSUER:?set ALEX_ISSUER to the base URL of the Alex install}
+      ALEX_PLUGIN_AUDIENCE: ${ALEX_PLUGIN_AUDIENCE:?set ALEX_PLUGIN_AUDIENCE to plugin:<connection id>}
+      ALEX_JWKS_URL: ${ALEX_JWKS_URL:-}
+    ports:
+      - '${PLUGIN_PORT:-8080}:8080'

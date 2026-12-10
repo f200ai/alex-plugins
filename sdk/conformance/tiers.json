@@ -1,0 +1,21 @@
+{
+  "description": "Tier to MCP annotations and to the default access of the manifest. Every SDK derives both from the tier.",
+  "tiers": [
+    {
+      "tier": "read",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false },
+      "default_access": "allow"
+    },
+    {
+      "tier": "change",
+      "annotations": { "readOnlyHint": false, "destructiveHint": false },
+      "default_access": "ask"
+    },
+    {
+      "tier": "destructive",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "default_access": "deny"
+    }
+  ],
+  "refused": ["draft", "write", "READ", ""]
+}

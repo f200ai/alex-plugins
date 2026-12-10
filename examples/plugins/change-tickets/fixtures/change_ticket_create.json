@@ -1,0 +1,26 @@
+{
+  "arguments": {
+    "summary": "Raise checkout-api HPA max replicas from 20 to 28",
+    "service": "checkout",
+    "risk": "medium",
+    "rollback_plan": "Set maxReplicas back to 20 in the checkout-api values and redeploy with the same pipeline."
+  },
+  "caller": { "approval_id": "appr-fixture-1" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "tracker_host": "tracker.example.com",
+      "ok": true,
+      "approval_id": "appr-fixture-1",
+      "unconfirmed_fields": [],
+      "ticket": {
+        "key": "CHG-1048",
+        "service": "checkout",
+        "risk": "medium",
+        "status": "open",
+        "approval_id": "appr-fixture-1"
+      }
+    }
+  }
+}

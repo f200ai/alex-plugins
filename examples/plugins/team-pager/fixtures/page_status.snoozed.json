@@ -1,0 +1,12 @@
+{
+  "arguments": { "page_id": "PG-1003" },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "found": true,
+      "state": "unknown",
+      "acknowledged": false,
+      "unknown_reason": "the pager reports status \"snoozed\", which the plugin does not know"
+    }
+  }
+}

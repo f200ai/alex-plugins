@@ -1,0 +1,4 @@
+{
+  "arguments": { "team": "payments", "summary": "Card captures failing", "severity": "critical" },
+  "expect": { "is_error": true }
+}

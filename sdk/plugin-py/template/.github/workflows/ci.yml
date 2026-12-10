@@ -1,0 +1,57 @@
+# Checks of the plugin on every pull request and on main: lint, unit tests, the manifest, the tools against the
+# manifest and the fixtures, and that the image builds and starts read-only.
+# The runner needs the alex CLI on PATH (put it into the runner image); the job fails without it.
+name: plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+
+      - name: Unit tests
+        run: uv run pytest
+
+      - name: Manifest is the one the code generates
+        run: uv run plugin.py manifest && git diff --exit-code plugin.yaml
+
+      - name: Manifest
+        run: alex plugin validate
+
+      - name: Tools and fixtures
+        run: alex plugin test
+
+      - name: Image
+        run: docker build -t plugin:ci .
+
+      - name: Image starts with a read-only root filesystem
+        run: |
+          docker run -d --name plugin-ci --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -p 8080:8080 -e ALEX_ISSUER=https://alex.invalid -e ALEX_PLUGIN_AUDIENCE=plugin:ci plugin:ci
+          for i in $(seq 1 30); do
+            if wget -q -O /dev/null http://127.0.0.1:8080/healthz; then exit 0; fi
+            sleep 1
+          done
+          docker logs plugin-ci
+          exit 1

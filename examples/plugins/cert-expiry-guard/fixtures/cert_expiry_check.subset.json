@@ -1,0 +1,14 @@
+{
+  "arguments": { "hosts": ["www.example.com", "api.example.com"], "within_days": 7 },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "within_days": 7,
+      "scope": { "configured": 7, "checked": 2, "selection": "hosts argument" },
+      "ok": true,
+      "counts": { "total": 2, "healthy": 2, "expiring": 0, "expired": 0, "unreachable": 0, "untrusted": 0 },
+      "not_ok": []
+    }
+  }
+}

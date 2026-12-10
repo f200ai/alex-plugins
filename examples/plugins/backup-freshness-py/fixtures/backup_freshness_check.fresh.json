@@ -1,0 +1,10 @@
+{
+  "arguments": { "backups": ["orders-db"] },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "verdict": { "ok": true, "counts": { "passed": 1, "failed": 0, "unknown": 0, "total": 1 } }
+    }
+  }
+}

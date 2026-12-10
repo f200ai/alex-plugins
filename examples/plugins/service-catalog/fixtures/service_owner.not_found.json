@@ -1,0 +1,21 @@
+{
+  "arguments": { "service": "ledgr" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "service": "ledgr",
+      "found": false,
+      "ok": false,
+      "unknown": ["service"],
+      "looked_in": {
+        "catalog_host": "catalog.example.com",
+        "path": "/api/v1/services/ledgr",
+        "catalog_services": 9
+      },
+      "suggestions": ["ledger"],
+      "team": null,
+      "oncall": null
+    }
+  }
+}

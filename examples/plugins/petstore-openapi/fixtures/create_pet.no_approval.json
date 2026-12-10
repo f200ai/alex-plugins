@@ -1,0 +1,11 @@
+{
+  "arguments": {
+    "body": {
+      "name": "Rex"
+    }
+  },
+  "expect": {
+    "is_error": true,
+    "refusal": "approval_required"
+  }
+}

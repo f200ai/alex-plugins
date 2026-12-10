@@ -1,0 +1,8 @@
+dist
+dist-examples
+node_modules
+package-lock.json
+schema/plugin.schema.json
+examples/minimal/plugin.yaml
+examples/minimal/tools.json
+examples/cmdb/plugin.yaml

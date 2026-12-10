@@ -1,0 +1,4 @@
+{
+  "arguments": { "job": "infra/terraform-apply" },
+  "expect": { "is_error": true }
+}

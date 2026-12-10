@@ -1,0 +1,11 @@
+{
+  "arguments": {
+    "summary": "Raise checkout-api HPA max replicas from 20 to 28",
+    "service": "checkout",
+    "risk": "medium",
+    "rollback_plan": "Set maxReplicas back to 20 in the checkout-api values and redeploy with the same pipeline."
+  },
+  "expect": {
+    "is_error": true
+  }
+}

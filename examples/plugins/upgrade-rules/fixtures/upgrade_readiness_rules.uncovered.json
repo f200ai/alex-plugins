@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "target_version": "1.33",
+    "manifests": [{ "apiVersion": "apps/v1", "kind": "Deployment", "name": "checkout-api", "namespace": "payments" }]
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "ok": false,
+      "counts": { "pass": 0, "fail": 0, "unknown": 1, "total": 1 },
+      "checks": [
+        {
+          "verdict": "unknown",
+          "reason": "the API table covers targets 1.16 to 1.32; 1.33 is outside it"
+        }
+      ]
+    }
+  }
+}

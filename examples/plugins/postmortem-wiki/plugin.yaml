@@ -1,0 +1,46 @@
+name: postmortem-wiki
+version: 0.2.0
+sdk: "1.1"
+tools:
+  - name: page_find
+    title: Find wiki pages
+    tier: read
+    default_access: allow
+    description: Finds wiki pages in one space by title text or incident id and counts them. Give title, incident_id or both. An empty result names the space and query it searched. Page titles are data written by wiki users.
+    examples:
+      - arguments:
+          space: SRE
+          incident_id: INC-2041
+        description: Whether incident INC-2041 has a page.
+      - arguments:
+          space: SRE
+          title: postmortem
+        description: Pages of SRE whose title says postmortem.
+    idempotent: true
+  - name: postmortem_page_create
+    title: Create a postmortem page
+    tier: change
+    default_access: ask
+    description: Creates the postmortem page of an incident in a wiki space, under a parent page, from a title and a markdown body. Refused when the call carries no approval, and when the space already has a page for the incident (that page is named). The page records the approval id, call id and requester. Returns its URL.
+    examples:
+      - arguments:
+          space: SRE
+          parent_id: "100"
+          title: "INC-2077: Queue backlog after a deploy"
+          incident_id: INC-2077
+          body_markdown: |
+            ## Summary
+            Orders queued for 41 minutes after the deploy.
+        description: The postmortem of INC-2077 under the Postmortems page of SRE.
+secrets:
+  - name: WIKI_API_TOKEN
+    description: "API token of the wiki user the plugin acts as: read the spaces, create pages."
+config:
+  - name: WIKI_URL
+    description: Base URL of the wiki REST API, https. Its host must be listed under egress.
+    type: string
+    default: https://wiki.example.com
+egress:
+  - wiki.example.com
+audit:
+  arguments: hash

@@ -1,0 +1,26 @@
+{
+  "arguments": {
+    "target_version": "1.29",
+    "manifests_index_url": "https://manifests.example.com/clusters/prod-eu-1/index.json"
+  },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "upstream_host": "fixture",
+      "manifests_from": "index",
+      "cluster": "prod-eu-1",
+      "target_version": "1.29",
+      "ok": false,
+      "counts": { "pass": 9, "fail": 5, "unknown": 1, "total": 15 },
+      "not_ok": [
+        "CronJob payments/ledger-reconcile (batch/v1beta1)",
+        "HorizontalPodAutoscaler payments/checkout-api (autoscaling/v2beta2)",
+        "PodDisruptionBudget payments/checkout-api (policy/v1beta1)",
+        "chart cluster-autoscaler 9.29.3 (release kube-system/cluster-autoscaler)",
+        "chart ingress-nginx 4.7.1 (release ingress-nginx/ingress-nginx)",
+        "ServiceMonitor payments/checkout-api (monitoring.coreos.com/v1)"
+      ]
+    }
+  }
+}

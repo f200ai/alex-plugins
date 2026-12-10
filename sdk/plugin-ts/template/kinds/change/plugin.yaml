@@ -1,0 +1,26 @@
+name: my-plugin
+version: 0.1.0
+sdk: '1.1'
+tools:
+  - name: change_ticket_create
+    title: Open a change ticket
+    tier: change
+    default_access: ask
+    description: Opens a change ticket for a service, on behalf of the caller, once the change is approved.
+    examples:
+      - arguments:
+          service: billing
+          summary: Raise the pod limit to 12
+        description: A change ticket for the billing service.
+secrets:
+  - name: TICKETS_API_TOKEN
+    description: Bearer token of the tickets API.
+config:
+  - name: TICKETS_API_URL
+    description: Base URL of the tickets API. Its host must be in egress.
+    type: string
+    default: https://tickets.example.com
+egress:
+  - tickets.example.com
+audit:
+  arguments: hash

@@ -1,0 +1,16 @@
+{
+  "arguments": { "page_id": "PG-1001" },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "pager_host": "pager.fixture.invalid",
+      "found": true,
+      "team": "platform",
+      "state": "acknowledged",
+      "acknowledged": true,
+      "acknowledged_by": "oleh.kovalenko",
+      "acknowledged_at": "2026-12-01T07:13:35.000Z",
+      "seconds_to_acknowledge": 95
+    }
+  }
+}

@@ -1,0 +1,26 @@
+name: my-plugin
+version: 0.1.0
+sdk: '1.1'
+tools:
+- name: service_status_get
+  title: Get the status of a service
+  tier: read
+  default_access: allow
+  description: Returns the status of a service as the status API reports it, with the source and its age.
+  examples:
+  - arguments:
+      service: billing
+    description: The status of the billing service.
+  idempotent: true
+secrets:
+- name: STATUS_API_TOKEN
+  description: Bearer token of the status API.
+config:
+- name: STATUS_API_URL
+  description: Base URL of the status API. Its host must be in egress.
+  type: string
+  default: https://status.example.com
+egress:
+- status.example.com
+audit:
+  arguments: hash

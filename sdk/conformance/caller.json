@@ -1,0 +1,180 @@
+{
+  "description": "Caller verification. The harness creates two Ed25519 keys: `trusted` is served by the install JWKS, `untrusted` is not. For a `signed` token it starts from `base_claims`, sets iss to the install issuer, iat to now and exp to now + expires_in, applies `claims` (null removes a claim, the string $ISSUER is the install issuer) and signs with `key` using alg EdDSA and the key's kid. The verifier is configured with the install issuer and `audience`. `expect.rejected` is the reason of the rejection; `expect.caller` is compared with the caller the verifier returns.",
+  "meta_key": "ai.f200.alex/caller",
+  "jwks_path": "/.well-known/jwks.json",
+  "env": {
+    "issuer": "ALEX_ISSUER",
+    "audience": "ALEX_PLUGIN_AUDIENCE",
+    "jwks_url": "ALEX_JWKS_URL"
+  },
+  "audience": "plugin:conn-erp",
+  "base_claims": {
+    "sub": "user-42",
+    "email": "olena@example.com",
+    "groups": ["sre", "erp-readers"],
+    "call_id": "call-0001",
+    "aud": "plugin:conn-erp"
+  },
+  "cases": [
+    {
+      "name": "a valid token gives the caller",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": {
+        "caller": {
+          "sub": "user-42",
+          "email": "olena@example.com",
+          "groups": ["sre", "erp-readers"],
+          "call_id": "call-0001",
+          "approval_id": null,
+          "audience": "plugin:conn-erp",
+          "verified": true
+        }
+      }
+    },
+    {
+      "name": "an approval id is passed on, email and groups are optional",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "approval_id": "apr-7", "email": null, "groups": null }
+      },
+      "expect": {
+        "caller": {
+          "sub": "user-42",
+          "email": null,
+          "groups": [],
+          "call_id": "call-0001",
+          "approval_id": "apr-7",
+          "audience": "plugin:conn-erp",
+          "verified": true
+        }
+      }
+    },
+    {
+      "name": "an audience list that contains this plugin is accepted",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "aud": ["plugin:conn-other", "plugin:conn-erp"] }
+      },
+      "expect": {
+        "caller": {
+          "sub": "user-42",
+          "email": "olena@example.com",
+          "groups": ["sre", "erp-readers"],
+          "call_id": "call-0001",
+          "approval_id": null,
+          "audience": "plugin:conn-erp",
+          "verified": true
+        }
+      }
+    },
+    {
+      "name": "no token",
+      "token": { "kind": "none" },
+      "expect": { "rejected": "missing" }
+    },
+    {
+      "name": "an empty token",
+      "token": { "kind": "raw", "value": "" },
+      "expect": { "rejected": "missing" }
+    },
+    {
+      "name": "a token that is not a string",
+      "token": { "kind": "raw", "value": 42 },
+      "expect": { "rejected": "malformed" }
+    },
+    {
+      "name": "not a JWT",
+      "token": { "kind": "raw", "value": "not-a-jwt" },
+      "expect": { "rejected": "malformed" }
+    },
+    {
+      "name": "a token for another plugin",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "aud": "plugin:conn-other" }
+      },
+      "expect": { "rejected": "audience" }
+    },
+    {
+      "name": "a token without an audience",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "aud": null }
+      },
+      "expect": { "rejected": "audience" }
+    },
+    {
+      "name": "an expired token",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": -120,
+        "claims": {}
+      },
+      "expect": { "rejected": "expired" }
+    },
+    {
+      "name": "a token of another issuer",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "iss": "https://evil.example" }
+      },
+      "expect": { "rejected": "issuer" }
+    },
+    {
+      "name": "a token signed by a key the install does not serve",
+      "token": {
+        "kind": "signed",
+        "key": "untrusted",
+        "expires_in": 60,
+        "claims": {}
+      },
+      "expect": { "rejected": "signature" }
+    },
+    {
+      "name": "a token without a subject",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "sub": null }
+      },
+      "expect": { "rejected": "claims" }
+    },
+    {
+      "name": "a token without a call id",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "call_id": null }
+      },
+      "expect": { "rejected": "claims" }
+    },
+    {
+      "name": "groups of the wrong type",
+      "token": {
+        "kind": "signed",
+        "key": "trusted",
+        "expires_in": 60,
+        "claims": { "groups": "sre" }
+      },
+      "expect": { "rejected": "claims" }
+    }
+  ]
+}

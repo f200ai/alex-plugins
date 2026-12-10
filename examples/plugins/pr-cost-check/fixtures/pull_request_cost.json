@@ -1,0 +1,20 @@
+{
+  "arguments": { "repo": "example-org/infra-live", "pull_request": 412, "plan_ref": "example-org/infra-live#412" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "repo": "example-org/infra-live",
+      "pull_request": 412,
+      "plan_source": "cost_service",
+      "cost_service_host": "cost.example.com",
+      "currency": "USD",
+      "monthly_delta": 125.79,
+      "threshold_monthly": 200,
+      "verdict": "pass",
+      "ok": true,
+      "resource_count": 4,
+      "unpriced_count": 0
+    }
+  }
+}

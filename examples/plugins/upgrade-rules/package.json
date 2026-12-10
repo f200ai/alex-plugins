@@ -1,0 +1,32 @@
+{
+  "name": "alex-plugin-upgrade-rules",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Example Agent Alex plugin: Kubernetes upgrade readiness from removed APIs and a chart compatibility matrix.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "manifest": "node src/main.ts manifest plugin.yaml",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run format:check",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@f200/alex-plugin": "file:../../../sdk/plugin-ts",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "ajv": "^8.20.0",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "arguments": {
+    "incident_id": "inc-fx-0007",
+    "message": "Search response times are back to normal."
+  },
+  "expect": { "is_error": true }
+}

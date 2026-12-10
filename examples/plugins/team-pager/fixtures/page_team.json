@@ -1,0 +1,21 @@
+{
+  "arguments": {
+    "team": "platform",
+    "summary": "eu-central-1 NAT gateway drops 30% of packets since 09:41",
+    "severity": "high",
+    "details": "CloudWatch PacketsDropCount on nat-0c41 rose from 0 to 1.2k/min; no deploy in the last hour."
+  },
+  "caller": { "approval_id": "apr-fixture-7" },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "pager_host": "pager.fixture.invalid",
+      "team": "platform",
+      "sent": true,
+      "page_id": "PG-2001",
+      "status": "triggered",
+      "on_call": "oleh.kovalenko",
+      "approval_id": "apr-fixture-7"
+    }
+  }
+}

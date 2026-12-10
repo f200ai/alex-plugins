@@ -1,0 +1,17 @@
+{
+  "arguments": { "team": "checkout", "at": "2026-12-02T10:00:00Z" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "team": "checkout",
+      "current": { "name": "Yurii Savchenko", "end": "2026-12-02T20:00:00.000Z" },
+      "next": { "name": "Andrii Lysenko", "start": "2026-12-02T20:00:00.000Z" },
+      "shift_count": 14,
+      "gap_count": 1,
+      "uncovered_minutes": 720,
+      "gaps": [{ "from": "2026-12-05T20:00:00.000Z", "to": "2026-12-06T08:00:00.000Z", "minutes": 720 }],
+      "ok": false,
+      "verdict_reason": "1 uncovered gap(s), 720 minutes in all"
+    }
+  }
+}

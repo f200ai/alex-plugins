@@ -1,0 +1,16 @@
+{
+  "arguments": { "backups": ["orders-db", "billing-db", "media-bucket", "search-index"] },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "complete": true,
+      "max_age_hours": 26,
+      "verdict": {
+        "ok": false,
+        "counts": { "passed": 1, "failed": 2, "unknown": 1, "total": 4 },
+        "passed": ["orders-db"]
+      }
+    }
+  }
+}

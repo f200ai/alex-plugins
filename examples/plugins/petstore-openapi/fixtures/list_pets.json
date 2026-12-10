@@ -1,0 +1,10 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "subject": "GET /pets"
+    }
+  }
+}

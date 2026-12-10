@@ -1,0 +1,20 @@
+{
+  "arguments": {
+    "job": "infra/terraform-apply",
+    "parameters": { "TF_WORKSPACE": "prod-eu", "PLAN_COMMIT": "9f3c2a1" }
+  },
+  "caller": { "approval_id": "apr-fixture-7" },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "jenkins_host": "jenkins.fixture.invalid",
+      "job": "infra/terraform-apply",
+      "state": "running",
+      "finished": false,
+      "ok": false,
+      "queue_id": 501,
+      "build_number": 42,
+      "approval_id": "apr-fixture-7"
+    }
+  }
+}

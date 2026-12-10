@@ -1,0 +1,34 @@
+name: backup-freshness
+version: 0.1.0
+sdk: '1.1'
+tools:
+- name: backup_freshness_check
+  title: Check backup freshness
+  tier: read
+  default_access: allow
+  description: Answers whether every given backup had a successful run within MAX_AGE_HOURS, as the backup API reports it, with the stale and unknown ones and the reason for each.
+  examples:
+  - arguments:
+      backups:
+      - orders-db
+      - billing-db
+    description: Two database backups that must be fresh.
+  timeout_seconds: 30
+  idempotent: true
+secrets:
+- name: BACKUP_API_TOKEN
+  description: Bearer token of the backup API. Leave unset when the API needs none.
+  optional: true
+config:
+- name: BACKUP_API_URL
+  description: Base URL of the backup API, such as https://backups.example.com. Its host must be in egress.
+  type: string
+  required: true
+- name: MAX_AGE_HOURS
+  description: The oldest a last successful run may be, in hours, for the backup to count as fresh.
+  type: number
+  default: 26
+egress:
+- backups.example.com
+audit:
+  arguments: hash

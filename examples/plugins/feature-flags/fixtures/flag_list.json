@@ -1,0 +1,15 @@
+{
+  "arguments": { "project": "checkout", "environment": "production" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "upstream_host": "fixture",
+      "project": "checkout",
+      "environment": "production",
+      "total": 7,
+      "counts": { "on": 4, "off": 3, "unknown": 0 },
+      "unknown_flags": []
+    }
+  }
+}
