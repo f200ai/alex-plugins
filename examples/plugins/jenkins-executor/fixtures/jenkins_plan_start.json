@@ -1,0 +1,14 @@
+{
+  "arguments": { "job": "infra/terraform-plan", "parameters": { "PLAN_COMMIT": "9f3c2a1" } },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "jenkins_host": "jenkins.fixture.invalid",
+      "job": "infra/terraform-plan",
+      "state": "running",
+      "queue_id": 503,
+      "build_number": 44,
+      "reused": false
+    }
+  }
+}

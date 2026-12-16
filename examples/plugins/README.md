@@ -19,11 +19,27 @@ from each plugin's README, `plugin.yaml` and `src/`.
 | 8.11 | `drift-exceptions` | `drift_triage` | `DRIFT_REGISTER_TOKEN` | `DRIFT_REGISTER_URL` |
 | 8.12 | `team-pager` | `page_team`, `page_status`, `team_list` | `PAGER_API_TOKEN` | `PAGER_URL` |
 
-`backup-freshness-py` is the Python example, on `sdk/plugin-py`: one verdict tool, `backup_freshness_check`, with its own `pyproject.toml`, tests and Dockerfile (see its README); it is not in the shared image below.
+`backup-freshness-py` is the Python example, on `sdk/plugin-py`: one verdict tool, `backup_freshness_check`, with its own `pyproject.toml`, tests and Dockerfile (see its README); it is not in the shared image below. `maintenance-window-py` is the second Python example: a read tool, `maintenance_window_list`, and a `change` tool, `maintenance_window_create`, whose default access `ask` makes Alex hold each call for a person's approval before it calls the plugin (see its README); it is not in the shared image either.
 
 `petstore-openapi` is what `alex plugin init --from-openapi openapi.yaml` generates from the
 `openapi.yaml` next to it: four tools with their tiers taken from the HTTP methods, fixtures and tests
 (see its README); it is not in the shared image below either.
+
+`inventory-search` shows `ctx.http.paginate`: one read tool, `inventory_items_list`, walks the pages of an
+inventory API and says with `complete` whether a page cap left some unread (see its README); it is not in
+the shared image below.
+
+Five directories hold a bundle, not a plugin: one `bundle.yaml` the install runs itself, with nothing
+to host. Each has a README and a fixture per tool; `alex bundle validate --file bundle.yaml` and
+`alex bundle test --file bundle.yaml` check one with no network.
+
+| Bundle | Shows |
+| --- | --- |
+| `tls-guard` | a read tool with no secret, and an agent |
+| `vendor-status` | two read tools, the result mapping, and an agent |
+| `asset-inventory` | a secret sent as a bearer token, a setting and cursor pagination |
+| `maintenance-notes` | a `change` tool held for approval next to a read tool |
+| `queue-depth` | an agent that works with the bundle's tools |
 
 Every plugin uses the SDK's standard fixture switch, `ALEX_PLUGIN_FIXTURES=1`: the tools answer from
 built-in demo data, results say `source: fixture`, nothing leaves the process, and unset secrets and
@@ -40,8 +56,13 @@ for a laptop (loopback only).
 (cd sdk/plugin-ts && npm ci && npm run build)    # once: the SDK is a file: dependency
 cd examples/plugins/<plugin>
 npm ci && npm run manifest && npm test
-ALEX_PLUGIN_FIXTURES=1 npm start                 # MCP on :8080/mcp, /healthz; PORT overrides
+ALEX_ISSUER=https://alex.example.com ALEX_PLUGIN_AUDIENCE=plugin:unregistered \
+  ALEX_PLUGIN_FIXTURES=1 npm start               # MCP on :8080/mcp, /healthz; PORT overrides
 ```
+
+A plugin does not start without `ALEX_ISSUER` and `ALEX_PLUGIN_AUDIENCE`. Before it is added the
+audience is the placeholder `plugin:unregistered`: the plugin serves `tools/list` and its manifest
+and refuses every `tools/call`. After the add, set the audience Alex answers, `plugin:<connection id>`.
 
 `npm test` runs on the SDK test kit (`@f200/alex-plugin/testing`): HTTP mocks of the upstream, every
 `fixtures/*.json` in fixture mode, and the manifest checks. `npm run check` typechecks and checks the format. `npm run manifest` regenerates `plugin.yaml`; CI

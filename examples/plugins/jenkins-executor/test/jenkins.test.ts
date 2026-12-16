@@ -2,7 +2,21 @@
 import { ToolRefusal } from '@f200/alex-plugin';
 import { describe, expect, it } from 'vitest';
 
-import { jenkinsUrl, jobPath, lastLines, MAX_LOG_BYTES, queueItemJob, stateOf, tailOf } from '../src/jenkins.ts';
+import {
+  artifactsOf,
+  branchSegment,
+  causesOf,
+  jenkinsUrl,
+  jobFullName,
+  jobPath,
+  lastLines,
+  MAX_LOG_BYTES,
+  parametersOf,
+  pendingInputsOf,
+  queueItemJob,
+  stateOf,
+  tailOf,
+} from '../src/jenkins.ts';
 
 function refusalOf(run: () => unknown): ToolRefusal {
   try {
@@ -43,6 +57,85 @@ describe('queueItemJob', () => {
     expect(queueItemJob({ task: { url: 'not a url' } })).toBeUndefined();
     expect(queueItemJob({ task: { url: 'https://ci.example/view/all/' } })).toBeUndefined();
     expect(queueItemJob({ task: { url: 'https://ci.example/job/%E0%A4%A/' } })).toBeUndefined();
+  });
+
+  it('reads the branch job of a multibranch project as the full name the plugin builds', () => {
+    const url = 'https://ci.example/job/platform/job/network/job/feature%252Fx/';
+    expect(queueItemJob({ task: { url } })).toBe(jobFullName('platform/network', 'feature/x'));
+  });
+});
+
+describe('branchSegment and jobFullName', () => {
+  it('encodes a slash and a percent sign the way Jenkins names branch jobs', () => {
+    expect(branchSegment('main')).toBe('main');
+    expect(branchSegment('feature/x')).toBe('feature%2Fx');
+    expect(branchSegment('fix/100%')).toBe('fix%2F100%25');
+  });
+
+  it('makes the branch one job segment, which is encoded again in the URL', () => {
+    expect(jobFullName('platform/network')).toBe('platform/network');
+    expect(jobFullName('platform/network', 'feature/x')).toBe('platform/network/feature%2Fx');
+    expect(jobPath(jobFullName('platform/network', 'feature/x'))).toBe('/job/platform/job/network/job/feature%252Fx');
+  });
+
+  it('refuses a branch that is no name', () => {
+    for (const branch of ['', '.', '..']) {
+      expect(refusalOf(() => jobFullName('platform/network', branch)).reason, branch).toBe('invalid_request');
+    }
+  });
+});
+
+describe('build JSON readers', () => {
+  const build = {
+    actions: [
+      {},
+      {
+        _class: 'hudson.model.ParametersAction',
+        parameters: [
+          { name: 'TF_WORKSPACE', value: 'prod' },
+          { name: 'DRY_RUN', value: false },
+          { name: 'PLAN', value: { file: 'x' } },
+          { value: 'nameless' },
+        ],
+      },
+      { causes: [{ shortDescription: 'Started by user ana' }, { shortDescription: 'Started by timer' }, {}] },
+      { causes: [{ shortDescription: 'Started by user ana' }] },
+    ],
+    artifacts: [
+      { fileName: 'tfplan.json', relativePath: 'out/tfplan.json' },
+      { fileName: 'tfplan', relativePath: 'out/tfplan' },
+      { fileName: 'broken' },
+    ],
+  };
+
+  it('reads scalar parameters and leaves the rest out', () => {
+    expect(parametersOf(build)).toEqual({ TF_WORKSPACE: 'prod', DRY_RUN: 'false' });
+    expect(parametersOf({})).toEqual({});
+  });
+
+  it('reads causes once each, sorted', () => {
+    expect(causesOf(build)).toEqual(['Started by timer', 'Started by user ana']);
+  });
+
+  it('reads artifacts sorted by relative path', () => {
+    expect(artifactsOf(build)).toEqual([
+      { file_name: 'tfplan', relative_path: 'out/tfplan' },
+      { file_name: 'tfplan.json', relative_path: 'out/tfplan.json' },
+    ]);
+  });
+
+  it('reads pending inputs sorted by id, and whether they ask for values', () => {
+    expect(
+      pendingInputsOf([
+        { id: 'Zeta', message: 'Second', proceedText: 'Go', inputs: [{ name: 'REGION' }] },
+        { id: 'ApplyGate', message: 'Apply?', proceedText: 'Apply', inputs: [] },
+        { message: 'no id' },
+      ]),
+    ).toEqual([
+      { id: 'ApplyGate', message: 'Apply?', proceed_text: 'Apply', has_parameters: false },
+      { id: 'Zeta', message: 'Second', proceed_text: 'Go', has_parameters: true },
+    ]);
+    expect(pendingInputsOf({ not: 'a list' })).toEqual([]);
   });
 });
 

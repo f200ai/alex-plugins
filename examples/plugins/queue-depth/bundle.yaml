@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json
+# queue-depth: a read-only plugin bundle with an agent.
+#
+# The tool reads the depth of every queue; the agent may call that tool and nothing else, and its
+# prompt tells it to answer from the tool's numbers only.
+#
+# Check: alex bundle validate    Test: alex bundle test    Upload: alex bundle upload
+name: queue-depth
+version: 1.0.0
+description: Depth and oldest message age of every queue, with an agent that reports the backlog. Read-only.
+egress: [queues.example.com]
+audit: {arguments: redacted}
+http_tools:
+  - name: queues_depth
+    tier: read
+    description: Every queue with its depth and the age of its oldest message in seconds.
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties: {}
+    request:
+      method: GET
+      url: "https://queues.example.com/v1/queues"
+    result:
+      fields:
+        queues_total: "#/queues"
+        measured_at: /measured_at
+      items:
+        from: /queues
+        limit: 100
+        fields: {name: /name, depth: /depth, oldest_age_seconds: /oldest_age_seconds}
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}
+agents:
+  - name: queue-backlog
+    description: Reports which queues have a backlog, from queues_depth only.
+    tools: [queues_depth]
+    tier: read
+    system_prompt: |
+      Call queues_depth once. Answer from its result only and state measured_at.
+      A queue has a backlog when depth is above 1000 or oldest_age_seconds is above 600.
+      List every queue with a backlog, largest depth first, with both numbers. If none has one,
+      say so and state queues_total. If the tool returns an error, quote it and stop.

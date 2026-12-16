@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json
 name: backup-freshness
 version: 0.1.0
 sdk: '1.1'

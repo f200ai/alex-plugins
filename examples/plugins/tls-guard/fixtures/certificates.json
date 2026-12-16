@@ -1,0 +1,39 @@
+{
+  "tool": "certificates",
+  "arguments": {"domain": "example.com"},
+  "exchanges": [
+    {
+      "request": {"method": "GET", "url": "https://crt.sh/?q=example.com&output=json&exclude=expired"},
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1001,
+            "issuer_name": "C=XX, O=Example Trust, CN=Example Issuing CA 1",
+            "common_name": "example.com",
+            "name_value": "example.com\nwww.example.com",
+            "serial_number": "0a1b2c",
+            "not_before": "2026-10-01T00:00:00",
+            "not_after": "2026-12-30T23:59:59"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "status": 200,
+    "fields": {"certificates_total": 1},
+    "items": [
+      {
+        "id": 1001,
+        "issuer": "C=XX, O=Example Trust, CN=Example Issuing CA 1",
+        "common_name": "example.com",
+        "names": "example.com\nwww.example.com",
+        "serial": "0a1b2c",
+        "not_before": "2026-10-01T00:00:00",
+        "not_after": "2026-12-30T23:59:59"
+      }
+    ]
+  }
+}

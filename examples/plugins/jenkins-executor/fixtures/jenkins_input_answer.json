@@ -1,0 +1,17 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "build_number": 38, "input_id": "ApplyGate", "action": "proceed" },
+  "caller": { "approval_id": "apr-fixture-3" },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "build_number": 38,
+      "input_id": "ApplyGate",
+      "action": "proceed",
+      "answered": true,
+      "approval_id": "apr-fixture-3",
+      "state": "running",
+      "waiting_for_input": false,
+      "pending_inputs": []
+    }
+  }
+}

@@ -1,5 +1,7 @@
-// A small client of the Jenkins remote access API: the four calls this plugin needs, over ctx.http.
+// A small client of the Jenkins remote access API: the calls this plugin needs, over ctx.http.
 import { ToolRefusal, type Http, type HttpResponse } from '@f200/alex-plugin';
+
+import type { Artifact, ArtifactRead } from './plan.ts';
 
 export const BUILD_STATES = [
   'queued',
@@ -70,19 +72,163 @@ export interface JenkinsOptions {
   token: string;
 }
 
+/** An `input` step of a Pipeline build that waits for an answer. */
+export interface PendingInput {
+  id: string;
+  message: string;
+  proceed_text: string;
+  /** True when the input asks for parameters: proceedEmpty cannot answer it. */
+  has_parameters: boolean;
+}
+
+export interface PendingInputs {
+  /**
+   * False when Jenkins has no Pipeline REST API (wfapi) for the build: a freestyle job, or the plugin is not
+   * installed. `inputs` is then empty because it could not be read, not because nothing waits.
+   */
+  known: boolean;
+  /** Sorted by id. */
+  inputs: PendingInput[];
+}
+
+export interface BuildDetails extends BuildStatus {
+  build_number: number;
+  /** The parameters the build carries, as strings. */
+  parameters: Record<string, string>;
+  /** `causes[].shortDescription`, sorted, without duplicates. */
+  causes: string[];
+  /** Sorted by relative path. */
+  artifacts: Artifact[];
+}
+
+/** A queue item or build that carries a given parameter value. */
+export interface Found {
+  queueId?: number;
+  buildNumber?: number;
+  parameters: Record<string, string>;
+}
+
+export const INPUT_ACTIONS = ['proceed', 'abort'] as const;
+export type InputAction = (typeof INPUT_ACTIONS)[number];
+
 export interface Jenkins {
   /** Host of the Jenkins this client talks to, with the port when it is not the default. */
   readonly host: string;
-  /** Queues a parameterised build and returns the id of the queue item. */
-  trigger(job: string, parameters: Record<string, string>): Promise<number>;
+  /** Queues a parameterised build and returns the id of the queue item. `cause` is honoured by Jenkins only for remote-token triggers. */
+  trigger(job: string, parameters: Record<string, string>, cause?: string): Promise<number>;
   status(job: string, ref: BuildRef): Promise<BuildStatus>;
   logTail(job: string, buildNumber: number, maxLines: number): Promise<LogTail>;
+  /** The build with its parameters, causes and artifacts. */
+  details(job: string, buildNumber: number): Promise<BuildDetails>;
+  /** The oldest queued item, else the oldest of the last 50 builds, of `job` whose parameter `name` is `value`. */
+  findByParameter(job: string, name: string, value: string): Promise<Found | undefined>;
+  pendingInputs(job: string, buildNumber: number): Promise<PendingInputs>;
+  answerInput(job: string, buildNumber: number, inputId: string, action: InputAction): Promise<void>;
+  /** Asks a running build to stop. Whether it stopped is read afterwards. */
+  stop(job: string, buildNumber: number): Promise<void>;
+  /** Asks Jenkins to cancel a queue item. Whether it is cancelled is read afterwards. */
+  cancelQueued(queueId: number): Promise<void>;
+  artifact(job: string, buildNumber: number, relativePath: string, maxBytes: number): Promise<ArtifactRead>;
 }
 
 /** The most log text one call returns. */
 export const MAX_LOG_BYTES = 256 * 1024;
 /** The largest console log the plugin reads at all; a larger one is refused as response_too_large. */
 export const MAX_LOG_READ_BYTES = 64 * 1024 * 1024;
+/** How many of the newest builds the idempotency check looks at. */
+export const RECENT_BUILDS = 50;
+
+/**
+ * A branch of a multibranch project is one job segment, its name encoded the way Jenkins does:
+ * `feature/x` becomes `feature%2Fx` (and `feature%252Fx` once it is put into a URL path).
+ */
+export function branchSegment(branch: string): string {
+  return branch.replace(/%/g, '%25').replace(/\//g, '%2F');
+}
+
+/** The Jenkins full name of a job, or of the branch job of a multibranch project. */
+export function jobFullName(job: string, branch?: string): string {
+  if (branch === undefined) {
+    return job;
+  }
+  if (branch === '' || branch === '.' || branch === '..') {
+    throw new ToolRefusal('invalid_request', `branch ${JSON.stringify(branch)} is not a branch name`);
+  }
+  return `${job}/${branchSegment(branch)}`;
+}
+
+/** Code-unit order: the same on every machine, unlike localeCompare. */
+export function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function list(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((entry: unknown): Record<string, unknown>[] => {
+    const found = record(entry);
+    return found === undefined ? [] : [found];
+  });
+}
+
+/** The `parameters[]` of every action, as name to string value. A parameter without a value is left out. */
+export function parametersOf(item: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const action of list(item['actions'])) {
+    for (const parameter of list(action['parameters'])) {
+      const name = parameter['name'];
+      const value = parameter['value'];
+      if (typeof name === 'string' && ['string', 'number', 'boolean'].includes(typeof value)) {
+        out[name] = String(value);
+      }
+    }
+  }
+  return out;
+}
+
+export function causesOf(item: Record<string, unknown>): string[] {
+  const causes = list(item['actions']).flatMap((action) =>
+    list(action['causes']).flatMap((cause) =>
+      typeof cause['shortDescription'] === 'string' ? [cause['shortDescription']] : [],
+    ),
+  );
+  return [...new Set(causes)].sort();
+}
+
+export function artifactsOf(item: Record<string, unknown>): Artifact[] {
+  return list(item['artifacts'])
+    .flatMap((artifact) =>
+      typeof artifact['fileName'] === 'string' && typeof artifact['relativePath'] === 'string'
+        ? [{ file_name: artifact['fileName'], relative_path: artifact['relativePath'] }]
+        : [],
+    )
+    .sort((a, b) => compareText(a.relative_path, b.relative_path));
+}
+
+/** The pending inputs of `wfapi/pendingInputActions`, sorted by id. */
+export function pendingInputsOf(body: unknown): PendingInput[] {
+  return list(body)
+    .flatMap((input) =>
+      typeof input['id'] === 'string'
+        ? [
+            {
+              id: input['id'],
+              message: typeof input['message'] === 'string' ? input['message'] : '',
+              proceed_text: typeof input['proceedText'] === 'string' ? input['proceedText'] : '',
+              has_parameters: Array.isArray(input['inputs']) && input['inputs'].length > 0,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => compareText(a.id, b.id));
+}
 
 /** `infra/terraform-apply` becomes `/job/infra/job/terraform-apply`: folders are path segments in Jenkins. */
 export function jobPath(job: string): string {
@@ -192,34 +338,113 @@ export function createJenkins(options: JenkinsOptions): Jenkins {
   const authorization = `Basic ${Buffer.from(`${options.user}:${options.token}`, 'utf8').toString('base64')}`;
   const upstream = (message: string) => new ToolRefusal('upstream_status', message);
 
+  /** The CSRF crumb of this client: undefined until asked, null when Jenkins has CSRF protection off. */
+  let crumb: { field: string; value: string } | null | undefined;
+
+  async function send(
+    method: 'GET' | 'POST',
+    path: string,
+    extra: { form?: URLSearchParams; maxResponseBytes?: number } = {},
+  ): Promise<HttpResponse> {
+    return options.http.request(`${root}${path}`, {
+      method,
+      headers: {
+        authorization,
+        accept: 'application/json, text/plain',
+        ...(extra.form === undefined ? {} : { 'content-type': 'application/x-www-form-urlencoded' }),
+        ...(method === 'POST' && crumb ? { [crumb.field]: crumb.value } : {}),
+      },
+      ...(extra.form === undefined ? {} : { body: extra.form.toString() }),
+      ...(extra.maxResponseBytes === undefined ? {} : { maxResponseBytes: extra.maxResponseBytes }),
+      timeoutMs: 15_000,
+    });
+  }
+
+  const denied = (method: string, path: string, status: number) =>
+    upstream(
+      `Jenkins at ${host} refused ${method} ${path} (HTTP ${status}): check JENKINS_USER, JENKINS_API_TOKEN and the user's permission on the job`,
+    );
+  const redirected = (method: string, path: string, status: number) =>
+    upstream(`Jenkins at ${host} redirected ${method} ${path} (HTTP ${status}): check JENKINS_URL and the credentials`);
+
   async function request(
     method: 'GET' | 'POST',
     path: string,
     extra: { form?: URLSearchParams; maxResponseBytes?: number } = {},
   ): Promise<HttpResponse> {
     // ctx.http does not follow redirects: a redirect is how Jenkins answers an unauthenticated browser.
-    const res = await options.http.request(`${root}${path}`, {
-      method,
-      headers: {
-        authorization,
-        accept: 'application/json, text/plain',
-        ...(extra.form === undefined ? {} : { 'content-type': 'application/x-www-form-urlencoded' }),
-      },
-      ...(extra.form === undefined ? {} : { body: extra.form.toString() }),
-      ...(extra.maxResponseBytes === undefined ? {} : { maxResponseBytes: extra.maxResponseBytes }),
-      timeoutMs: 15_000,
-    });
+    const res = await send(method, path, extra);
     if (res.status === 401 || res.status === 403) {
-      throw upstream(
-        `Jenkins at ${host} refused ${method} ${path} (HTTP ${res.status}): check JENKINS_USER, JENKINS_API_TOKEN and the user's permission on the job`,
-      );
+      throw denied(method, path, res.status);
     }
     if (res.status >= 300 && res.status < 400) {
-      throw upstream(
-        `Jenkins at ${host} redirected ${method} ${path} (HTTP ${res.status}): check JENKINS_URL and the credentials`,
-      );
+      throw redirected(method, path, res.status);
     }
     return res;
+  }
+
+  async function fetchCrumb(): Promise<void> {
+    const res = await request('GET', '/crumbIssuer/api/json');
+    if (res.status === 404) {
+      crumb = null;
+      return;
+    }
+    let body: Record<string, unknown> | undefined;
+    try {
+      body = record(res.json());
+    } catch {
+      body = undefined;
+    }
+    const field = body?.['crumbRequestField'];
+    const value = body?.['crumb'];
+    if (!res.ok || typeof field !== 'string' || typeof value !== 'string' || field === '') {
+      throw upstream(`Jenkins at ${host} answered HTTP ${res.status} without a crumb for GET /crumbIssuer/api/json`);
+    }
+    crumb = { field, value };
+  }
+
+  /**
+   * A POST with the CSRF crumb. A 403 can be a crumb gone stale: the crumb is fetched again and the POST sent
+   * once more. Jenkins answers several actions (stop, input) with a redirect, which `actions` accepts.
+   */
+  async function post(path: string, form?: URLSearchParams, kind: 'create' | 'action' = 'create') {
+    if (crumb === undefined) {
+      await fetchCrumb();
+    }
+    const extra = form === undefined ? {} : { form };
+    let res = await send('POST', path, extra);
+    if (res.status === 403) {
+      await fetchCrumb();
+      res = await send('POST', path, extra);
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw denied('POST', path, res.status);
+    }
+    const isRedirect = res.status >= 300 && res.status < 400;
+    if (isRedirect && (kind === 'create' || toLogin(res.headers.get('location')))) {
+      throw redirected('POST', path, res.status);
+    }
+    return res;
+  }
+
+  /**
+   * A redirect to a login page (Jenkins' own, or a single sign-on in front of it) means the POST did nothing.
+   * A redirect without a location says nothing about where it goes, so it counts as one too.
+   */
+  function toLogin(location: string | null): boolean {
+    if (location === null || location === '') {
+      return true;
+    }
+    let target: URL;
+    try {
+      target = new URL(location, base);
+    } catch {
+      return true;
+    }
+    return (
+      target.origin !== base.origin ||
+      /(^|\/)(login|securityRealm|j_spring_security|oauth|sso|saml)/i.test(target.pathname)
+    );
   }
 
   async function getJson(path: string, what: string, missing: string): Promise<Record<string, unknown>> {
@@ -242,32 +467,42 @@ export function createJenkins(options: JenkinsOptions): Jenkins {
     return raw as Record<string, unknown>;
   }
 
-  async function buildStatus(job: string, buildNumber: number): Promise<BuildStatus> {
-    const build = await getJson(
-      `${jobPath(job)}/${buildNumber}/api/json?tree=number,url,building,result,duration,timestamp`,
+  const noBuild = (job: string, buildNumber: number) =>
+    new ToolRefusal('not_found', `Jenkins at ${host} has no build ${buildNumber} of job ${job}`);
+
+  async function buildJson(job: string, buildNumber: number, tree: string): Promise<Record<string, unknown>> {
+    return getJson(
+      `${jobPath(job)}/${buildNumber}/api/json?tree=${tree}`,
       `build ${buildNumber} of job ${job}`,
-      `Jenkins at ${host} has no build ${buildNumber} of job ${job}`,
+      noBuild(job, buildNumber).message,
     );
-    const state = stateOf(build);
-    const finished = isFinished(state);
-    return {
-      state,
-      finished,
-      ok: state === 'succeeded',
-      build_number: buildNumber,
-      ...(typeof build['url'] === 'string' ? { build_url: build['url'] } : {}),
-      ...(typeof build['result'] === 'string' ? { result: build['result'] } : {}),
-      ...(finished && typeof build['duration'] === 'number' ? { duration_ms: build['duration'] } : {}),
-      ...(typeof build['timestamp'] === 'number' ? { started_at: new Date(build['timestamp']).toISOString() } : {}),
-    };
+  }
+
+  async function buildStatus(job: string, buildNumber: number): Promise<BuildStatus> {
+    return statusOf(await buildJson(job, buildNumber, 'number,url,building,result,duration,timestamp'), buildNumber);
+  }
+
+  /** A POST that acts on something that exists (a build, an input): 404 says it does not. */
+  async function act(path: string, missing: string): Promise<void> {
+    const res = await post(path, undefined, 'action');
+    if (res.status === 404) {
+      throw new ToolRefusal('not_found', missing);
+    }
+    if (res.status >= 400) {
+      throw upstream(`Jenkins at ${host} answered HTTP ${res.status} for POST ${path}`);
+    }
   }
 
   return {
     host,
 
-    async trigger(job, parameters) {
+    async trigger(job, parameters, cause) {
       const path = `${jobPath(job)}/buildWithParameters`;
-      const res = await request('POST', path, { form: new URLSearchParams(parameters) });
+      const form = new URLSearchParams(parameters);
+      if (cause !== undefined) {
+        form.set('cause', cause);
+      }
+      const res = await post(path, form);
       if (res.status === 404) {
         throw new ToolRefusal('not_found', `Jenkins at ${host} has no job ${job}`);
       }
@@ -309,11 +544,7 @@ export function createJenkins(options: JenkinsOptions): Jenkins {
       if (item['cancelled'] === true) {
         return { state: 'cancelled', finished: true, ok: false, queue_id: ref.queueId };
       }
-      const executable = item['executable'];
-      const buildNumber =
-        typeof executable === 'object' && executable !== null
-          ? positiveInt((executable as Record<string, unknown>)['number'])
-          : undefined;
+      const buildNumber = positiveInt(record(item['executable'])?.['number']);
       if (buildNumber === undefined) {
         return {
           state: 'queued',
@@ -331,7 +562,7 @@ export function createJenkins(options: JenkinsOptions): Jenkins {
         maxResponseBytes: MAX_LOG_READ_BYTES,
       });
       if (res.status === 404) {
-        throw new ToolRefusal('not_found', `Jenkins at ${host} has no build ${buildNumber} of job ${job}`);
+        throw noBuild(job, buildNumber);
       }
       if (!res.ok) {
         throw upstream(
@@ -340,5 +571,145 @@ export function createJenkins(options: JenkinsOptions): Jenkins {
       }
       return tailOf(res.text, maxLines);
     },
+
+    async details(job, buildNumber) {
+      const build = await buildJson(
+        job,
+        buildNumber,
+        'number,url,building,result,duration,timestamp,queueId,artifacts[fileName,relativePath],' +
+          'actions[parameters[name,value],causes[shortDescription]]',
+      );
+      const queueId = positiveInt(build['queueId']);
+      return {
+        ...statusOf(build, buildNumber),
+        build_number: buildNumber,
+        ...(queueId === undefined ? {} : { queue_id: queueId }),
+        parameters: parametersOf(build),
+        causes: causesOf(build),
+        artifacts: artifactsOf(build),
+      };
+    },
+
+    async findByParameter(job, name, value) {
+      // The queue first, then the builds: an item that starts between the two reads is then seen as a build.
+      const queue = await getJson(
+        '/queue/api/json?tree=items[id,cancelled,task[url],actions[parameters[name,value]]]',
+        'the queue',
+        `Jenkins at ${host} has no queue API`,
+      );
+      const queued = list(queue['items'])
+        .filter((item) => item['cancelled'] !== true && queueItemJob(item) === job)
+        .flatMap((item) => {
+          const id = positiveInt(item['id']);
+          const parameters = parametersOf(item);
+          return id !== undefined && parameters[name] === value ? [{ queueId: id, parameters }] : [];
+        })
+        .sort((a, b) => a.queueId - b.queueId);
+      if (queued[0] !== undefined) {
+        return queued[0];
+      }
+      const project = await getJson(
+        `${jobPath(job)}/api/json?tree=builds[number,queueId,actions[parameters[name,value]]]{0,${RECENT_BUILDS}}`,
+        `job ${job}`,
+        `Jenkins at ${host} has no job ${job}`,
+      );
+      const builds = list(project['builds'])
+        .flatMap((build) => {
+          const number = positiveInt(build['number']);
+          const queueId = positiveInt(build['queueId']);
+          const parameters = parametersOf(build);
+          return number !== undefined && parameters[name] === value
+            ? [{ buildNumber: number, ...(queueId === undefined ? {} : { queueId }), parameters }]
+            : [];
+        })
+        .sort((a, b) => a.buildNumber - b.buildNumber);
+      return builds[0];
+    },
+
+    async pendingInputs(job, buildNumber) {
+      const path = `${jobPath(job)}/${buildNumber}/wfapi/pendingInputActions`;
+      const res = await request('GET', path);
+      if (res.status === 404) {
+        return { known: false, inputs: [] };
+      }
+      if (!res.ok) {
+        throw upstream(`Jenkins at ${host} answered HTTP ${res.status} for GET ${path}`);
+      }
+      let body: unknown;
+      try {
+        body = res.json();
+      } catch {
+        throw upstream(`Jenkins at ${host} returned pending inputs that are not JSON`);
+      }
+      if (!Array.isArray(body)) {
+        throw upstream(`Jenkins at ${host} returned pending inputs that are not a JSON array`);
+      }
+      return { known: true, inputs: pendingInputsOf(body) };
+    },
+
+    async answerInput(job, buildNumber, inputId, action) {
+      const verb = action === 'proceed' ? 'proceedEmpty' : 'abort';
+      await act(
+        `${jobPath(job)}/${buildNumber}/input/${encodeURIComponent(inputId)}/${verb}`,
+        `Jenkins at ${host} has no input ${inputId} waiting in build ${buildNumber} of job ${job}`,
+      );
+    },
+
+    async stop(job, buildNumber) {
+      await act(`${jobPath(job)}/${buildNumber}/stop`, noBuild(job, buildNumber).message);
+    },
+
+    async cancelQueued(queueId) {
+      // Some Jenkins versions answer 404 to cancelItem although they cancel the item: the caller reads it back.
+      const res = await post(`/queue/cancelItem?id=${queueId}`, undefined, 'action');
+      if (res.status >= 400 && res.status !== 404) {
+        throw upstream(`Jenkins at ${host} answered HTTP ${res.status} for POST /queue/cancelItem`);
+      }
+    },
+
+    async artifact(job, buildNumber, relativePath, maxBytes) {
+      const path = `${jobPath(job)}/${buildNumber}/artifact/${relativePath.split('/').map(encodeURIComponent).join('/')}`;
+      let res: HttpResponse;
+      try {
+        res = await send('GET', path, { maxResponseBytes: maxBytes });
+      } catch (error) {
+        if (error instanceof ToolRefusal && error.reason === 'response_too_large') {
+          return { kind: 'too_large' };
+        }
+        throw error;
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw denied('GET', path, res.status);
+      }
+      // An artifact manager that keeps artifacts outside Jenkins answers with a redirect to its store.
+      if (res.status >= 300 && res.status < 400) {
+        return { kind: 'redirected' };
+      }
+      if (res.status === 404) {
+        return { kind: 'missing' };
+      }
+      if (!res.ok) {
+        throw upstream(
+          `Jenkins at ${host} answered HTTP ${res.status} for artifact ${relativePath} of build ${buildNumber}`,
+        );
+      }
+      const declared = Number(res.headers.get('content-length') ?? Number.NaN);
+      return { kind: 'ok', text: res.text, ...(Number.isInteger(declared) ? { declaredBytes: declared } : {}) };
+    },
+  };
+}
+
+function statusOf(build: Record<string, unknown>, buildNumber: number): BuildStatus {
+  const state = stateOf(build);
+  const finished = isFinished(state);
+  return {
+    state,
+    finished,
+    ok: state === 'succeeded',
+    build_number: buildNumber,
+    ...(typeof build['url'] === 'string' ? { build_url: build['url'] } : {}),
+    ...(typeof build['result'] === 'string' ? { result: build['result'] } : {}),
+    ...(finished && typeof build['duration'] === 'number' ? { duration_ms: build['duration'] } : {}),
+    ...(typeof build['timestamp'] === 'number' ? { started_at: new Date(build['timestamp']).toISOString() } : {}),
   };
 }

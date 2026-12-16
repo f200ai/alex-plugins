@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from alex_plugin import (
     CALLER_META_KEY,
+    MANIFEST_SCHEMA_URL,
     CallerVerification,
     Logger,
     PluginDefinitionError,
@@ -85,6 +86,13 @@ class TestDefinition:
         written = plugin.write_manifest(tmp_path / "plugin.yaml")
         assert yaml.safe_load(written.read_text(encoding="utf-8")) == plugin.manifest()
         assert "ERP_API_TOKEN" in written.read_text(encoding="utf-8")
+
+    def test_the_first_line_points_an_editor_at_the_schema(self) -> None:
+        plugin = define_plugin(name="erp", version="1.0.0", tools=[echo_tool()], env={})
+        first, rest = plugin.manifest_yaml().split("\n", 1)
+        assert first == f"# yaml-language-server: $schema={MANIFEST_SCHEMA_URL}"
+        assert MANIFEST_SCHEMA_URL == "https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json"
+        assert rest.startswith("name: erp\n")
 
     def test_run_manifest_needs_no_caller_settings(self, tmp_path: Path, logs: Logs) -> None:
         plugin = define_plugin(name="erp", version="1.0.0", tools=[echo_tool()], env={}, log_sink=logs.sink)

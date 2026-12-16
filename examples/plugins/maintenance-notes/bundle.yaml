@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json
+# maintenance-notes: a plugin bundle with a read tool and a change tool.
+#
+# note_add is tier change, so its default access is "ask": a call waits for a human approval and
+# only then does Alex send the POST. notes_list is tier read and runs without approval.
+#
+# Check: alex bundle validate    Test: alex bundle test    Upload: alex bundle upload
+name: maintenance-notes
+version: 1.0.0
+description: Maintenance notes of a service; adding a note waits for approval.
+egress: [notes.example.com]
+audit: {arguments: redacted}
+secrets:
+  - {name: NOTES_TOKEN, description: Token of the notes API that may read and add notes}
+http_tools:
+  - name: notes_list
+    tier: read
+    description: Maintenance notes of a service, newest first.
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [service]
+      properties:
+        service: {type: string, pattern: "^[a-z0-9-]{1,40}$", description: Service name.}
+    request:
+      method: GET
+      url: "https://notes.example.com/v1/services/{{input.service}}/notes"
+      auth: {scheme: bearer, secret: NOTES_TOKEN}
+    result:
+      fields:
+        notes_total: "#/notes"
+      items:
+        from: /notes
+        limit: 50
+        fields: {id: /id, text: /text, created_at: /created_at}
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}
+  - name: note_add
+    tier: change
+    description: Adds a maintenance note to a service. Waits for approval.
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [service, text]
+      properties:
+        service: {type: string, pattern: "^[a-z0-9-]{1,40}$", description: Service name.}
+        text: {type: string, minLength: 1, maxLength: 500, description: The note.}
+    request:
+      method: POST
+      url: "https://notes.example.com/v1/services/{{input.service}}/notes"
+      headers: {Content-Type: application/json}
+      body: {text: "{{input.text}}"}
+      auth: {scheme: bearer, secret: NOTES_TOKEN}
+    result:
+      fields: {id: /id, created_at: /created_at}
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}

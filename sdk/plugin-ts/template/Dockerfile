@@ -2,8 +2,10 @@
 # read-only root filesystem:
 #   docker run --read-only --cap-drop ALL --security-opt no-new-privileges -p 8080:8080 \
 #     -e ALEX_ISSUER=https://alex.example.com -e ALEX_PLUGIN_AUDIENCE=plugin:<connection id> <image>
-# An example whose @f200/alex-plugin is a file: dependency outside its directory cannot `npm ci` with its own
-# directory as context. Build it with the repository root as context, from the example's directory name:
+# @f200/alex-plugin is a file: dependency outside this directory (the clone of the public repository beside
+# the plugin), so `npm ci` cannot run with this directory as context: build with the common parent as context
+# and copy the built sdk/plugin-ts next to the plugin's files. An example in the repository is the same case.
+# Build it with the repository root as context, from the example's directory name:
 #   docker build -f examples/plugins/<name>/Dockerfile --build-arg ENTRY=src/main.ts .
 # and replace the COPY paths below with the example's paths plus a copy of sdk/plugin-ts (built).
 FROM node:22-alpine AS deps

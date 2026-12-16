@@ -10,6 +10,7 @@
       "finished": true,
       "ok": false,
       "log": "Error: updating Security Group Rule (sgrule-2210): InvalidPermission.Duplicate\n  with aws_security_group_rule.ingress_https,\n  on network.tf line 41, in resource \"aws_security_group_rule\" \"ingress_https\":\nFinished: FAILURE",
+      "masked": 0,
       "lines": 4,
       "truncated": true,
       "total_bytes": 434

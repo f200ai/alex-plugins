@@ -1,0 +1,15 @@
+{
+  "arguments": {},
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "inventory_host": "inventory.example.com",
+      "query": null,
+      "looked_in": { "inventory_host": "inventory.example.com", "path": "/api/v1/items", "max_pages": 10 },
+      "count": 8,
+      "pages": 3,
+      "complete": true
+    }
+  }
+}

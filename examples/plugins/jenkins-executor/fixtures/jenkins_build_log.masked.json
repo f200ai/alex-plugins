@@ -1,0 +1,13 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "build_number": 39, "tail_lines": 2 },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "build_number": 39,
+      "log": "+ terraform init -input=false -backend-config=password=****\n+ terraform apply -input=false plan.tfplan",
+      "masked": 1,
+      "lines": 2,
+      "truncated": true
+    }
+  }
+}

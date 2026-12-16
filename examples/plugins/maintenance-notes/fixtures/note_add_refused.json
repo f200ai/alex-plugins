@@ -1,0 +1,12 @@
+{
+  "tool": "note_add",
+  "arguments": {"service": "billing-api", "text": "Certificate rotated."},
+  "secrets": {"NOTES_TOKEN": "stand-in-value-of-a-recording"},
+  "exchanges": [
+    {
+      "request": {"method": "POST", "url": "https://notes.example.com/v1/services/billing-api/notes"},
+      "response": {"status": 422, "body": {"message": "service billing-api is archived"}}
+    }
+  ],
+  "expect": {"ok": false, "status": 422, "error_contains": "service billing-api is archived"}
+}

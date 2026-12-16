@@ -43,7 +43,7 @@ describe('plugin.yaml', () => {
     expect(manifestProblems(jenkinsExecutor().manifest())).toEqual([]);
   });
 
-  it('declares the tiers, the default access, the token, the two settings and the one Jenkins host', async () => {
+  it('declares the tiers, the default access, the token, the four settings and the one Jenkins host', async () => {
     const manifest = parse(await readFile(MANIFEST, 'utf8')) as CommittedManifest;
 
     expect(manifest.name).toBe('jenkins-executor');
@@ -53,11 +53,18 @@ describe('plugin.yaml', () => {
       ['jenkins_job_trigger', 'change', 'ask', undefined],
       ['jenkins_build_status', 'read', 'allow', true],
       ['jenkins_build_log', 'read', 'allow', true],
+      ['jenkins_plan_start', 'change', 'ask', undefined],
+      ['jenkins_apply_start', 'change', 'ask', undefined],
+      ['jenkins_build_result', 'read', 'allow', true],
+      ['jenkins_build_abort', 'change', 'ask', undefined],
+      ['jenkins_input_answer', 'change', 'ask', undefined],
     ]);
     expect(manifest.secrets.map((secret) => secret['name'])).toEqual(['JENKINS_API_TOKEN']);
     expect(manifest.config).toEqual([
       expect.objectContaining({ name: 'JENKINS_URL', type: 'string', default: 'https://jenkins.example.com' }),
       expect.objectContaining({ name: 'JENKINS_USER', type: 'string', required: true }),
+      expect.objectContaining({ name: 'JENKINS_PLAN_FILE', type: 'string', default: 'tfplan' }),
+      expect.objectContaining({ name: 'JENKINS_PLAN_JSON', type: 'string', default: 'tfplan.json' }),
     ]);
     expect(manifest.egress).toEqual(['jenkins.example.com']);
   });

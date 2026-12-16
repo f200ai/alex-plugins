@@ -1,0 +1,35 @@
+{
+  "arguments": { "job": "infra/terraform-plan", "build_number": 12 },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "jenkins_host": "jenkins.fixture.invalid",
+      "job": "infra/terraform-plan",
+      "build_number": 12,
+      "state": "succeeded",
+      "ok": true,
+      "causes": ["Started by user alex-bot"],
+      "artifacts": [
+        { "file_name": "tfplan.b64", "relative_path": "tfplan.b64" },
+        { "file_name": "tfplan.json", "relative_path": "tfplan.json" }
+      ],
+      "plan_file": "tfplan",
+      "plan_json": "tfplan.json",
+      "plan_digest": "75d57d4536e9918958b5bd92a2635fc4638398f8eff3edf3c06b99de19aa4c3d",
+      "plan_summary": {
+        "add": 1,
+        "change": 1,
+        "destroy": 0,
+        "replace": 0,
+        "no_op": 1,
+        "read": 0,
+        "other": 0,
+        "resources": 3,
+        "has_changes": true
+      },
+      "plan_missing": [],
+      "plan_unknown": [],
+      "plan_complete": true
+    }
+  }
+}

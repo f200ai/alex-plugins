@@ -17,6 +17,7 @@ import {
   MANIFEST_SCHEMA_SHA256,
   manifestProblems,
   PluginDefinitionError,
+  RESERVED_ENV_PREFIX,
   type DefinitionProblem,
   type Manifest,
   type PluginDefinition,
@@ -157,6 +158,15 @@ describe('manifest generation', () => {
     expect(definePlugin(erp).manifestYaml()).toBe(plugin.manifestYaml());
   });
 
+  it('starts plugin.yaml with the schema line of the YAML language server, then the document', () => {
+    const [first, second] = definePlugin(erp).manifestYaml().split('\n');
+
+    expect(first).toBe(
+      '# yaml-language-server: $schema=https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json',
+    );
+    expect(second).toBe('name: acme-erp');
+  });
+
   it('returns a copy, so changing it does not change the plugin', () => {
     const plugin = definePlugin(erp);
     plugin.manifest().tools.length = 0;
@@ -275,6 +285,18 @@ describe('definition problems', () => {
     });
 
     expect(problems.map((p) => p.field)).toEqual(['secrets[0].description', 'secrets[2].name']);
+  });
+
+  it('rejects a setting under the reserved prefix the index exports', () => {
+    const problems = problemsOf({
+      ...erp,
+      config: [{ name: `${RESERVED_ENV_PREFIX}REGION`, description: 'Region.', type: 'string' }],
+    });
+
+    expect(RESERVED_ENV_PREFIX).toBe('ALEX_');
+    expect(problems).toEqual([
+      { field: 'config[0].name', message: '"ALEX_REGION" starts with ALEX_, which the runtime reserves' },
+    ]);
   });
 
   it('rejects an egress host with a scheme, a port, a broad wildcard, a bad address and a duplicate', () => {

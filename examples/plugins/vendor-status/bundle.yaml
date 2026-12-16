@@ -1,10 +1,11 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json
 # vendor-status: a read-only plugin bundle over GitHub's public status page.
 #
 # It answers "is it GitHub or is it us" while a pipeline or a deploy is failing. No secret, no
 # server: two HTTPS reads of www.githubstatus.com, mapped to a short list each.
 #
 # Check:  mcp_connection_show view=bundle_check bundle=<this file's text>
-# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/plugins/bundles.md.
+# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/bundles.md.
 # A locked-down install also needs www.githubstatus.com in its egress policy (component aidevops).
 name: vendor-status
 version: 1.1.0

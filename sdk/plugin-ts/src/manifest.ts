@@ -419,7 +419,11 @@ export function manifestProblems(manifest: Manifest): DefinitionProblem[] {
   return problems;
 }
 
+/** The first line of plugin.yaml: it points an editor's YAML language server at the manifest schema. */
+const SCHEMA_COMMENT =
+  '# yaml-language-server: $schema=https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json\n';
+
 /** The manifest as the text of plugin.yaml. The same input always gives the same bytes. */
 export function manifestYaml(manifest: Manifest): string {
-  return stringify(manifest, { lineWidth: 0, aliasDuplicateObjects: false });
+  return SCHEMA_COMMENT + stringify(manifest, { lineWidth: 0, aliasDuplicateObjects: false });
 }

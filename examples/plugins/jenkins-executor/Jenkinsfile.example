@@ -1,17 +1,25 @@
 // Jenkins stays the runner: plan here, Alex judges and approves, apply here only when approved.
-// Guide: docs/integrations/jenkins.md. Read its "Not available yet" section before you rely on this file.
+// Guide: README.md beside this file. Read its "Limits" section before you rely on this file.
 //
 // Credentials (Jenkins credentials store, never pipeline arguments or job parameters):
 //   alex-api-token  secret text, a bearer token for the Alex API.
 // NOT AVAILABLE YET: a long-lived service credential for pipelines. Today the token is a user login token
-// that expires (docs/AGENT_ERGONOMICS.md). Put whatever token your Alex admin issues in that credential.
+// that expires. Put whatever token your Alex admin issues in that credential.
 //
-// Two ways to run this job:
-//   1. By a person or a schedule, ALEX_APPROVAL_ID empty: plan, policy check, then stop.
-//   2. By the jenkins-executor plugin (jenkins_job_trigger) after an approver approved the change in Alex.
-//      The plugin sets ALEX_APPROVAL_ID, ALEX_CALL_ID and ALEX_REQUESTED_BY. The same job then applies.
+// Three ways to run this job:
+//   1. By a person, a schedule or jenkins_plan_start, ALEX_APPROVAL_ID empty: plan, policy check, then stop.
+//      The plan build archives tfplan, its base64 copy tfplan.b64 and tfplan.json; the plugin reads the digest
+//      from tfplan.b64 (its HTTP client returns text, not bytes) and the summary from tfplan.json.
+//   2. By jenkins_apply_start after an approver approved the apply in Alex. The plugin sets ALEX_APPROVAL_ID,
+//      ALEX_CALL_ID, ALEX_REQUESTED_BY, ALEX_PLAN_DIGEST, ALEX_PLAN_JOB and ALEX_PLAN_BUILD: the job copies the
+//      plan of that plan build (Copy Artifact plugin), checks its SHA-256 and asks Alex whether the approval
+//      covers exactly that plan in exactly this job, then applies it. The plugin checked the digest before
+//      queueing; the job checks again because the plan it applies is the one that counts.
+//   3. Any build with ALEX_APPROVAL_ID but no ALEX_PLAN_DIGEST (jenkins_job_trigger, or a person typing the
+//      parameters) fails before it applies: there is no apply without a verified plan.
 // Restrict "Build" on this job to the plugin's Jenkins user: Jenkins cannot verify ALEX_APPROVAL_ID itself,
-// so anyone who may build the job could type a value into it.
+// so anyone who may build the job could type a value into it. The executor-verify call below is the check
+// that does not depend on who could press "Build".
 
 pipeline {
   agent any
@@ -22,6 +30,14 @@ pipeline {
     string(name: 'ALEX_APPROVAL_ID', defaultValue: '', description: 'Set by the Alex plugin only')
     string(name: 'ALEX_CALL_ID', defaultValue: '', description: 'Set by the Alex plugin only')
     string(name: 'ALEX_REQUESTED_BY', defaultValue: '', description: 'Set by the Alex plugin only')
+    string(name: 'ALEX_CHANGE_ID', defaultValue: '', description: 'Set by the Alex plugin only')
+    string(name: 'ALEX_PULL_REQUEST', defaultValue: '', description: 'Set by the Alex plugin only: host/owner/name#number')
+    string(name: 'ALEX_PROJECT_DIR', defaultValue: '', description: 'Set by the Alex plugin only: Terraform project directory')
+    string(name: 'ALEX_WORKSPACE', defaultValue: '', description: 'Set by the Alex plugin only: Terraform workspace')
+    string(name: 'ALEX_STAGE', defaultValue: '', description: 'Set by the Alex plugin only: plan or apply')
+    string(name: 'ALEX_PLAN_DIGEST', defaultValue: '', description: 'Set by the Alex plugin only: SHA-256 of the approved plan')
+    string(name: 'ALEX_PLAN_JOB', defaultValue: '', description: 'Set by the Alex plugin only: job of the plan build')
+    string(name: 'ALEX_PLAN_BUILD', defaultValue: '', description: 'Set by the Alex plugin only: number of the plan build')
   }
 
   environment {
@@ -38,6 +54,8 @@ pipeline {
 
   stages {
     stage('Plan') {
+      // An apply of an approved plan applies that plan; it does not make a new one.
+      when { expression { return !params.ALEX_PLAN_DIGEST?.trim() } }
       steps {
         sh '''
           set -eu
@@ -45,13 +63,16 @@ pipeline {
           terraform workspace select "$TF_WORKSPACE"
           terraform plan -input=false -out=tfplan
           terraform show -json tfplan > plan.json
+          cp plan.json tfplan.json
+          base64 tfplan > tfplan.b64
           git rev-parse HEAD > plan.commit
         '''
-        archiveArtifacts artifacts: 'plan.commit', allowEmptyArchive: false
+        archiveArtifacts artifacts: 'plan.commit,tfplan,tfplan.b64,tfplan.json', allowEmptyArchive: false
       }
     }
 
     stage('Policy check in Alex') {
+      when { expression { return !params.ALEX_PLAN_DIGEST?.trim() } }
       steps {
         withCredentials([string(credentialsId: 'alex-api-token', variable: 'ALEX_TOKEN')]) {
           // Real route: POST /v1/changes/policies/check (cmd/alexd/endpoints/v1/iac_policy.go).
@@ -85,11 +106,11 @@ pipeline {
       steps {
         // NOT AVAILABLE YET: there is no REST route or MCP tool that takes this plan, opens an approval
         // for it and returns an approval id. The policy check above creates no approval.
-        // What exists instead: an approver (or an agent acting for one) calls, over MCP,
+        // What exists instead: a requester (or an agent acting for one) calls, over MCP,
         //   mcp_connection_run action=upstream_call connection=<jenkins-executor connection>
-        //     tool=jenkins_job_trigger arguments={"job":"<this job>","parameters":{"TF_WORKSPACE":"...","PLAN_COMMIT":"<plan.commit>"}}
-        // That call waits for approval in Alex. After the approval, the plugin starts this job with
-        // ALEX_APPROVAL_ID set, and the Apply stage below runs.
+        //     tool=jenkins_apply_start arguments={"job":"<this job>","plan_build":<this build>,"plan_digest":"<sha256 of tfplan>"}
+        // That call waits for approval in Alex, bound to the plan digest. After the approval, the plugin starts
+        // this job with ALEX_APPROVAL_ID and ALEX_PLAN_DIGEST set, and the verify and Apply stages below run.
         echo 'Plan and policy check done. Waiting for an approver in Alex; nothing was applied.'
       }
     }
@@ -109,6 +130,11 @@ pipeline {
             if (!params.ALEX_CALL_ID?.trim() || !params.ALEX_REQUESTED_BY?.trim()) {
               error('ALEX_APPROVAL_ID is set without the other plugin parameters. Refusing to apply.')
             }
+            // An approval without the digest of a plan (a build started by jenkins_job_trigger, or by hand)
+            // applies nothing: only jenkins_apply_start names a plan Alex can verify.
+            if (!params.ALEX_PLAN_DIGEST?.trim()) {
+              error('ALEX_APPROVAL_ID is set without ALEX_PLAN_DIGEST. Only jenkins_apply_start may start an apply. Refusing to apply.')
+            }
             // The approval itself was enforced by Alex before the plugin started this build: the plugin
             // refuses a trigger without an approved request. Restrict "Build" permission on this job to the
             // plugin's Jenkins user, or anyone who can start it by hand can fill these parameters in.
@@ -118,16 +144,52 @@ pipeline {
       }
     }
 
-    stage('Apply') {
-      when { expression { return params.ALEX_APPROVAL_ID?.trim() } }
+    stage('Verify the approved plan') {
+      when { expression { return params.ALEX_APPROVAL_ID?.trim() && params.ALEX_PLAN_DIGEST?.trim() } }
       steps {
-        // Alex does not compare the applied plan with the approved one. Apply the saved plan of THIS build
-        // and check that its commit is the one the approver saw.
+        // The plan of the plan build the approval names, not a new one.
+        copyArtifacts projectName: params.ALEX_PLAN_JOB, selector: specific(params.ALEX_PLAN_BUILD),
+          filter: 'tfplan,plan.commit', target: 'approved', fingerprintArtifacts: true
         sh '''
           set -eu
-          test -n "$PLAN_COMMIT" || { echo 'PLAN_COMMIT is required'; exit 1; }
-          test "$(cat plan.commit)" = "$PLAN_COMMIT" || { echo 'plan commit differs from the approved one'; exit 1; }
-          terraform apply -input=false tfplan
+          found="$(sha256sum approved/tfplan | cut -d' ' -f1)"
+          if [ "$found" != "$ALEX_PLAN_DIGEST" ]; then
+            echo "plan digest differs from the approved one: expected $ALEX_PLAN_DIGEST, found $found"
+            exit 1
+          fi
+        '''
+        withCredentials([string(credentialsId: 'alex-api-token', variable: 'ALEX_TOKEN')]) {
+          // Real route: GET /v1/approvals/{id}/executor-verify (cmd/alexd/endpoints/v1/approvals_executor_verify.go).
+          // Alex answers {"data": {"ok": ..., "failed": [...], "reason": "..."}}: ok is true only when the
+          // approval exists, was approved within 24 hours, was opened for the apply tool of the install's
+          // executor connection for this job (JOB_NAME) and covers exactly this plan.
+          // An unknown approval id answers ok=false. Anything but ok=true stops the build.
+          sh '''
+            set -eu
+            curl -fsS -G "$ALEX_API_URL/v1/approvals/$ALEX_APPROVAL_ID/executor-verify" \
+              --data-urlencode "plan_digest=$ALEX_PLAN_DIGEST" --data-urlencode "job=$JOB_NAME" \
+              -H "Authorization: Bearer $ALEX_TOKEN" > executor-verify.json
+            jq '.data | {ok, failed, reason}' executor-verify.json
+            jq -e '.data.ok == true' executor-verify.json > /dev/null || {
+              echo 'Alex did not confirm that this approval covers this plan. Refusing to apply.'
+              exit 1
+            }
+          '''
+        }
+        archiveArtifacts artifacts: 'executor-verify.json', allowEmptyArchive: false
+      }
+    }
+
+    stage('Apply') {
+      // Only the plan the stage above verified with Alex: there is no other apply path in this job.
+      when { expression { return params.ALEX_APPROVAL_ID?.trim() && params.ALEX_PLAN_DIGEST?.trim() } }
+      steps {
+        sh '''
+          set -eu
+          test "$(jq -r '.data.ok' executor-verify.json)" = true || { echo 'the plan was not verified with Alex'; exit 1; }
+          terraform init -input=false
+          terraform workspace select "$TF_WORKSPACE"
+          terraform apply -input=false approved/tfplan
         '''
       }
     }

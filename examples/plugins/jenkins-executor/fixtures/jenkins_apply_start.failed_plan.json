@@ -1,0 +1,10 @@
+{
+  "arguments": {
+    "job": "infra/terraform-apply",
+    "plan_job": "infra/terraform-plan",
+    "plan_build_number": 11,
+    "plan_digest": "75d57d4536e9918958b5bd92a2635fc4638398f8eff3edf3c06b99de19aa4c3d"
+  },
+  "caller": { "approval_id": "apr-fixture-5" },
+  "expect": { "is_error": true }
+}

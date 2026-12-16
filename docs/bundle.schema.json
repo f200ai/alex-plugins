@@ -1,0 +1,793 @@
+{
+  "type": "object",
+  "properties": {
+    "agents": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Agent name, unique in the install."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the agent is for."
+          },
+          "system_prompt": {
+            "type": "string",
+            "description": "The agent's instructions.",
+            "maxLength": 16384
+          },
+          "tools": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The tools the agent may call: an http_tool of this bundle, an install tool, a prefix* or plugin:\u003cconnection\u003e/\u003ctool\u003e."
+          },
+          "tier": {
+            "type": "string",
+            "description": "Highest tier the agent may call; read when left out.",
+            "enum": [
+              "read",
+              "propose",
+              "change"
+            ]
+          },
+          "repos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Repositories the agent may touch: owner/name, owner/* or owner/name/*."
+          },
+          "model": {
+            "type": "string"
+          },
+          "slack": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "channels": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Slack channels whose messages run under the agent.",
+            "required": [
+              "channels"
+            ],
+            "additionalProperties": false
+          },
+          "schedules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "cron": {
+                  "type": "string"
+                },
+                "timezone": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "slack_channel": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "cron",
+                "prompt"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Cron runs of the agent, each posting its answer to a Slack channel."
+          },
+          "knowledge": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "collections": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "repos": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "runbooks": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "skills": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "sub_agents": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "sub_agent_depth": {
+            "type": "integer"
+          },
+          "limits": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "steps": {
+                "type": "integer"
+              },
+              "tokens": {
+                "type": "integer"
+              },
+              "wall_seconds": {
+                "type": "integer"
+              },
+              "cost_usd_per_run": {
+                "type": "number"
+              },
+              "cost_usd_per_day": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "egress": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "output_schema": true,
+          "triggers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "event": {
+                  "type": "string"
+                },
+                "match": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "run_as": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "event",
+                "prompt",
+                "run_as"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "expose": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "mcp": {
+                "type": "boolean"
+              },
+              "a2a": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "evals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "task": {
+                  "type": "string"
+                },
+                "expect_tools": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "forbid_tools": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "answer_contains": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "answer_excludes": {
+                  "type": [
+                    "null",
+                    "array"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "task"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "system_prompt",
+          "tools"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Agent profiles installed with the bundle: a system prompt and the tools the agent may call.",
+      "maxItems": 32
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "arguments": {
+          "type": "string",
+          "description": "how call arguments are kept in the audit log: hash (SHA-256 of the arguments) or redacted (arguments with secret-looking values removed)",
+          "enum": [
+            "hash",
+            "redacted"
+          ]
+        }
+      },
+      "description": "how calls are recorded",
+      "required": [
+        "arguments"
+      ],
+      "additionalProperties": false
+    },
+    "config": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ],
+            "description": "value used when the admin sets none; of the setting's type"
+          },
+          "description": {
+            "type": "string",
+            "description": "what the setting changes, for the admin who sets it",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "the accepted values of an enum setting; only with type enum",
+            "maxItems": 64
+          },
+          "name": {
+            "type": "string",
+            "description": "environment-style name the runtime delivers the value under",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "true when the plugin does not start until the admin sets a value; never with a default"
+          },
+          "type": {
+            "type": "string",
+            "description": "string, number, boolean or enum",
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "enum"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "description": "non-secret settings an install admin sets per connection",
+      "maxItems": 64
+    },
+    "description": {
+      "type": "string",
+      "description": "What the bundle is for, one or two sentences."
+    },
+    "egress": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+      },
+      "description": "hosts the plugin may connect to; a leading *. matches subdomains; anything else is blocked",
+      "maxItems": 64
+    },
+    "http_tools": {
+      "type": [
+        "null",
+        "array"
+      ],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Tool name, unique in the bundle: lower case letters, digits and underscores."
+          },
+          "tier": {
+            "type": "string",
+            "description": "read sends GET and runs without approval; change and destructive ask for approval by default.",
+            "enum": [
+              "read",
+              "change",
+              "destructive"
+            ]
+          },
+          "default_access": {
+            "type": "string",
+            "description": "allow, ask or deny. Default: allow for a read tool, ask for every other.",
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "What the tool returns or does, for the model that chooses it."
+          },
+          "input_schema": {
+            "type": "object",
+            "description": "JSON Schema of the arguments, type object. Arguments are checked against it before the request is sent."
+          },
+          "request": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "description": "Absolute https:// URL on port 443 whose host is listed in egress.",
+                "pattern": "^https://"
+              },
+              "query": {
+                "type": "object",
+                "description": "Query parameters by name; a parameter whose value renders empty is left out.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "headers": {
+                "type": "object",
+                "description": "Request headers by name.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "body": {
+                "description": "JSON body of a change tool; string values are templates."
+              },
+              "auth": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "scheme": {
+                    "type": "string",
+                    "enum": [
+                      "bearer",
+                      "basic",
+                      "header",
+                      "query"
+                    ]
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "Name of a secret declared in secrets."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Header name (scheme header) or query parameter name (scheme query)."
+                  },
+                  "username": {
+                    "type": "string",
+                    "description": "User of scheme basic; a template."
+                  }
+                },
+                "description": "Sends one declared secret with every request of the tool.",
+                "required": [
+                  "scheme"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": "The HTTPS request template. {{input.NAME}} is an argument and {{config.NAME}} a declared setting, in url, query, headers and body; {{secret.NAME}} is a declared secret, in headers and auth.username only.",
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "result": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "description": "Output name to RFC 6901 JSON pointer; a pointer prefixed with # yields the length of what it points at.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "items": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "JSON pointer of the array."
+                  },
+                  "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Most elements returned; 50 by default, 500 at most.",
+                    "minimum": 1,
+                    "maximum": 500
+                  }
+                },
+                "description": "Projects each element of an array through its own fields.",
+                "required": [
+                  "from",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": "Maps the JSON response to the tool's answer.",
+            "additionalProperties": false
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "max_response_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1048576
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              }
+            },
+            "description": "Bounds of one call; a member left out takes the default.",
+            "additionalProperties": false
+          },
+          "pagination": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "cursor",
+                  "link_header",
+                  "page"
+                ]
+              },
+              "param": {
+                "type": "string",
+                "description": "Query parameter the cursor or the page number is sent as."
+              },
+              "cursor": {
+                "type": "string",
+                "description": "JSON pointer of the next cursor in a response (type cursor)."
+              },
+              "start": {
+                "type": [
+                  "null",
+                  "integer"
+                ],
+                "description": "First page number (type page); 1 unless set."
+              },
+              "max_pages": {
+                "type": "integer",
+                "description": "Most pages read in one call; 5 by default, 20 at most.",
+                "minimum": 1,
+                "maximum": 20
+              }
+            },
+            "description": "Reads several pages of a list in one call. Only for a read tool that sends GET and maps result.items.",
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "tier",
+          "description",
+          "input_schema",
+          "request",
+          "result",
+          "limits"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The tools: each is one HTTPS request template and the mapping of its JSON response.",
+      "maxItems": 256
+    },
+    "name": {
+      "type": "string",
+      "description": "plugin name, unique in an install",
+      "pattern": "^[a-z][a-z0-9-]{0,62}[a-z0-9]$"
+    },
+    "sdk": {
+      "type": "string",
+      "description": "plugin SDK contract the plugin was built against, MAJOR or MAJOR.MINOR; manifest v1 is major 1",
+      "pattern": "^1(\\.(0|[1-9][0-9]*))?$"
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "what the secret is and where an admin gets it",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "name": {
+            "type": "string",
+            "description": "environment-style name the runtime delivers the secret under",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "true when the plugin starts and works without it; left out means required"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "credentials the plugin needs, by name",
+      "maxItems": 64
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "default_access": {
+            "type": "string",
+            "description": "what happens to a call before an admin sets a policy: allow, ask or deny",
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "one line for the admin who reviews the plugin",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "arguments": {
+                  "type": "object",
+                  "description": "call arguments, valid against the tool's input schema",
+                  "additionalProperties": true
+                },
+                "description": {
+                  "type": "string",
+                  "description": "what this call answers, in one line",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "required": [
+                "arguments",
+                "description"
+              ],
+              "additionalProperties": false
+            },
+            "description": "example calls, shown in tool search and show",
+            "maxItems": 5
+          },
+          "idempotent": {
+            "type": "boolean",
+            "description": "true when repeating a call with the same arguments has no further effect"
+          },
+          "name": {
+            "type": "string",
+            "description": "tool name exactly as the MCP server lists it",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "tier": {
+            "type": "string",
+            "description": "what the tool can do: read, change or destructive; never lower than the server's MCP annotations say",
+            "enum": [
+              "read",
+              "change",
+              "destructive"
+            ]
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "description": "how long one call may run before it is cancelled; left out means the SDK default",
+            "minimum": 1,
+            "maximum": 900
+          },
+          "title": {
+            "type": "string",
+            "description": "short human title shown instead of the name",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name",
+          "tier",
+          "default_access",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "description": "every tool the MCP server lists; a listed tool that is absent here fails the check",
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "version": {
+      "type": "string",
+      "description": "plugin version, semantic versioning 2.0.0",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    }
+  },
+  "$id": "https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F200 plugin bundle v1",
+  "description": "One document of HTTPS tools and agents that the install runs itself. Checked by the validator on upload; this schema covers the shape, the validator the rules across fields.",
+  "required": [
+    "audit",
+    "http_tools",
+    "name",
+    "version"
+  ],
+  "additionalProperties": false
+}

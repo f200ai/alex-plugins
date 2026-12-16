@@ -192,7 +192,7 @@ Python: `alex_plugin.http.Http`, same rules. Every request a handler makes shoul
 | Scheme | HTTPS only; anything else is refused `egress_denied` before any I/O. |
 | Host | Must be allowed by `egress`: an exact match, or a `*.` entry for a subdomain (not the bare domain). Otherwise `egress_denied`, naming the host. `egressAllows(egress, host)` is the same test. |
 | Redirects | Not followed (`redirect: 'manual'`): a 3xx comes back as the response. |
-| Timeout | `timeoutMs` 30000 per attempt; the tool's own timeout cancels the call regardless. Then `timeout`. |
+| Timeout | `timeoutMs` 30000 for the whole request, retries and their waits included; the tool's own timeout cancels the call regardless. Then `timeout`. |
 | Retries | 3 (`retries`), only for idempotent methods (GET, HEAD, PUT, DELETE, OPTIONS), on 429, 502, 503, 504 and on network errors. Backoff 250 ms, doubling. `Retry-After` (seconds or a date) is honoured up to 30000 ms. |
 | Unreachable | After the retries: `upstream_unreachable`. |
 | Size cap | `maxResponseBytes` 10 MiB; past it, `response_too_large`. |
@@ -362,3 +362,34 @@ await kit.close();
 | `readiness()` | `GET /readyz`: `{status, ready, reasons}`. |
 | `requests` | Every request `ctx.http` made, in order: `{method, url, body}`. |
 | `running`, `close()` | The served plugin; stop it. |
+
+## SDK parity
+
+Read from the code of both SDKs. Where a row says *same*, behaviour and values are identical.
+
+| Feature | TypeScript (`sdk/plugin-ts`) | Python (`sdk/plugin-py`) |
+| --- | --- | --- |
+| Define a plugin | `definePlugin({...})`, one object | `define_plugin(...)`, keyword arguments |
+| Generate `plugin.yaml` | `run()` with `manifest [file]`: `npm run manifest` | `run()` with `manifest [file]`: `uv run plugin.py manifest` |
+| `plugin.yaml` first line | `# yaml-language-server: $schema=.../plugin-manifest/v1/plugin.schema.json` | same |
+| `RESERVED_ENV_PREFIX` (`ALEX_`) | exported from the package index | exported from `alex_plugin` |
+| `ctx.http` timeout | 30000 ms (`timeoutMs`) for the whole request, retries included | same (`timeout_ms`) |
+| Retries | 3 (`retries`), idempotent methods only, on 429/502/503/504 and network errors; backoff 250 ms doubling | same |
+| `Retry-After` | seconds or a date, cut to `HTTP_DEFAULTS.maxRetryAfterMs` 30000; not settable per request | same (`max_retry_after_ms`) |
+| Response size cap | 10 MiB (`maxResponseBytes`), then `response_too_large` | same (`max_response_bytes`) |
+| Transport to replace in tests | `fetch` (`RuntimeOverrides.fetch`) | `httpx2` transport (`RuntimeOverrides.transport`) |
+| Cancellation | `ctx.signal` (an `AbortSignal`) aborts the request and a retry wait | anyio cancellation of the call; no `signal` on `ctx` |
+| Pagination call | `ctx.http.paginate(url, {items, next, maxPages, maxItems, request})` | `await ctx.http.paginate(url, items=, next=, max_pages=, max_items=, request=)` |
+| Next page | one tagged union: `next: {kind: 'cursor' \| 'link' \| 'page', ...}` | three dataclasses: `NextCursor`, `NextLink`, `NextPageNumber` |
+| Per-page request settings | `request`: a plain `HttpRequest` object | `request`: the `HttpRequest` dataclass |
+| Page limits | `maxPages` 20, `maxItems` 1000; items cut to `maxItems` | same (`max_pages`, `max_items`) |
+| Completeness | `Paged<T>`: `{items, pages, complete}`; `complete` false when a cap stopped the walk | `Paged[T]` dataclass, same fields |
+| Secrets | `ctx.secrets.get`, `has`, `names` | same |
+| Config | `ctx.config.get`, `string`, `number`, `boolean`, `has`, `names` | same |
+| Caller | `ctx.caller`: `sub`, `email?`, `groups`, `callId`, `approvalId?`, `issuer`, `audience`, `expiresAt`, `verified` | same fields in snake_case; `groups` is a tuple |
+| Fixture switch | `ALEX_PLUGIN_FIXTURES=1` (`ENV_FIXTURES`), `ctx.fixtures` | same |
+| Test kit | `@f200/alex-plugin/testing`: `await startTestPlugin(...)`, then `kit.close()` | `alex_plugin.testing`: `async with start_test_plugin(...) as kit` |
+
+Pagination follows the same rules in both SDKs, but it is shaped differently. TypeScript picks the next
+page with a `kind` field on one object. Python picks it by the dataclass type and takes the options as
+keyword arguments.

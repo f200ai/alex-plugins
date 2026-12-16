@@ -1,0 +1,26 @@
+# A custom workflow with an approval step: a critical alert notifies on-call at once and asks a
+# person to approve opening an incident.
+#
+# Input (dry run):
+#   self_automation_show view=workflow_test_fire definition=<this file's text>
+#     sample={kind: alert_received, payload: {severity: critical, service: checkout}}
+# Output: dry_run.executed false, dry_run.matches true, and dry_run.actions in order:
+#   [0] type notify,        mode execute           (a notification is sent at every autonomy level)
+#   [1] type open_incident, mode approval_request  (autonomy ask requests approval for every action)
+#
+# Store:   self_automation_run action=workflow_create definition=<this file's text> disabled=true
+# Enable:  self_automation_run action=workflow_enable id=<workflow.id>
+# A real firing: self_automation_show view=workflow_runs id=<id> shows runs[0].status
+#   awaiting_approval, actions[0].outcome executed, actions[1].outcome approval_requested and
+#   actions[1].ref the approval request. Once a person approves it, the incident opens.
+name: Critical alert, incident on approval
+trigger:
+  type: event
+  event:
+    kind: alert_received
+    filters:
+      - {field: severity, op: equals, value: critical}
+actions:
+  - {type: notify, channel: slack, to: "#on-call", message: "{{workflow}} fired for {{event.service}}; an incident waits for approval"}
+  - {type: open_incident, title: "Critical alert on {{event.service}}", severity: critical, service: "{{event.service}}"}
+autonomy: ask

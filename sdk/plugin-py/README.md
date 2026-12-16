@@ -116,6 +116,14 @@ Start a new plugin with `alex plugin init --lang python`, check it with `alex pl
 `define_plugin(..., caller="insecure-dev")` skips verification and listens on loopback only. It is for
 a first local run, never for a deployed plugin.
 
+## Authoring skills and guides
+
+The package ships the authoring kit under `alex_plugin/authoring/`: the agent skills
+`skills/<name>/SKILL.md` (plugin-author, bundle-author, agent-author, workflow-author, plugins-from-git)
+and the plugin guides and worked examples `plugins/*.md`, `plugins/examples/*`. Read them with
+`importlib.resources.files("alex_plugin") / "authoring"`, or copy a skill folder into your agent
+client's skills folder.
+
 ## Development
 
 ```sh

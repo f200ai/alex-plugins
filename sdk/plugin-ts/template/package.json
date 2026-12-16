@@ -14,7 +14,7 @@
     "test": "vitest --run"
   },
   "dependencies": {
-    "@f200/alex-plugin": "^0.2.0",
+    "@f200/alex-plugin": "file:../alex-plugins/sdk/plugin-ts",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },

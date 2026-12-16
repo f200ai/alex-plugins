@@ -1,0 +1,28 @@
+{
+  "tool": "queues_depth",
+  "arguments": {},
+  "exchanges": [
+    {
+      "request": {"method": "GET", "url": "https://queues.example.com/v1/queues"},
+      "response": {
+        "status": 200,
+        "body": {
+          "measured_at": "2026-12-01T10:00:00Z",
+          "queues": [
+            {"name": "orders", "depth": 12, "oldest_age_seconds": 4},
+            {"name": "emails", "depth": 4200, "oldest_age_seconds": 1830}
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "status": 200,
+    "fields": {"queues_total": 2, "measured_at": "2026-12-01T10:00:00Z"},
+    "items": [
+      {"name": "orders", "depth": 12, "oldest_age_seconds": 4},
+      {"name": "emails", "depth": 4200, "oldest_age_seconds": 1830}
+    ]
+  }
+}

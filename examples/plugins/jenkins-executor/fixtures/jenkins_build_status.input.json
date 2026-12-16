@@ -1,0 +1,16 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "build_number": 38 },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "build_number": 38,
+      "state": "running",
+      "finished": false,
+      "waiting_for_input": true,
+      "inputs_known": true,
+      "pending_inputs": [
+        { "id": "ApplyGate", "message": "Apply the plan?", "proceed_text": "Apply", "has_parameters": false }
+      ]
+    }
+  }
+}

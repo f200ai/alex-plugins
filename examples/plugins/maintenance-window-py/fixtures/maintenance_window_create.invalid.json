@@ -1,0 +1,10 @@
+{
+  "arguments": {
+    "service": "billing",
+    "starts_at": "2027-01-05T02:00:00Z",
+    "duration_minutes": 0,
+    "reason": "Database minor version upgrade"
+  },
+  "caller": { "approval_id": "apr-fixture-2" },
+  "expect": { "is_error": true }
+}

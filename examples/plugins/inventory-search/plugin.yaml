@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json
+name: inventory-search
+version: 0.1.0
+sdk: "1.1"
+tools:
+  - name: inventory_items_list
+    title: List inventory items
+    tier: read
+    default_access: allow
+    description: "Lists inventory items whose name contains the query (every item without one), reading page after page of the inventory API. Returns the items sorted by id, their count, how many pages were read and complete: false when the page cap stopped the walk before the last page, so the list is partial."
+    examples:
+      - arguments:
+          query: cable
+        description: Every cable the inventory holds.
+    idempotent: true
+secrets:
+  - name: INVENTORY_TOKEN
+    description: Bearer token with read access to the inventory.
+config:
+  - name: INVENTORY_URL
+    description: Base URL of the inventory, https. Its host must be listed under egress.
+    type: string
+    default: https://inventory.example.com
+egress:
+  - inventory.example.com
+audit:
+  arguments: hash

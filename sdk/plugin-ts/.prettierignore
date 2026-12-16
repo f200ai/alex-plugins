@@ -3,6 +3,8 @@ dist-examples
 node_modules
 package-lock.json
 schema/plugin.schema.json
+# Copies of docs/plugins and the shared skills made by integrations/agent-clients/sync.sh.
+authoring
 examples/minimal/plugin.yaml
 examples/minimal/tools.json
 examples/cmdb/plugin.yaml

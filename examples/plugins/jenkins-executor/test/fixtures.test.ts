@@ -45,7 +45,11 @@ describe('fixtures in fixture mode', () => {
 
   it('has fixtures for every tool, and is ready without the user and the token', async () => {
     expect(new Set(files.map((file) => file.split('.')[0]))).toEqual(
-      new Set(['jenkins_build_log', 'jenkins_build_status', 'jenkins_job_trigger']),
+      new Set(
+        jenkinsExecutor()
+          .manifest()
+          .tools.map((tool) => tool.name),
+      ),
     );
     expect((await kit.readiness()).ready).toBe(true);
   });

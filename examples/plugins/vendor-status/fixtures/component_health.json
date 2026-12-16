@@ -1,0 +1,28 @@
+{
+  "tool": "component_health",
+  "arguments": {},
+  "exchanges": [
+    {
+      "request": {"method": "GET", "url": "https://www.githubstatus.com/api/v2/components.json"},
+      "response": {
+        "status": 200,
+        "body": {
+          "page": {"name": "Status", "updated_at": "2026-12-01T10:00:00Z"},
+          "components": [
+            {"name": "Git Operations", "status": "operational", "updated_at": "2026-12-01T09:00:00Z"},
+            {"name": "Actions", "status": "degraded_performance", "updated_at": "2026-12-01T09:55:00Z"}
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "status": 200,
+    "fields": {"page": "Status", "page_updated_at": "2026-12-01T10:00:00Z", "components_total": 2},
+    "items": [
+      {"name": "Git Operations", "status": "operational", "updated_at": "2026-12-01T09:00:00Z"},
+      {"name": "Actions", "status": "degraded_performance", "updated_at": "2026-12-01T09:55:00Z"}
+    ]
+  }
+}

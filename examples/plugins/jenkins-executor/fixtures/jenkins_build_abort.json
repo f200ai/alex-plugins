@@ -1,0 +1,16 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "build_number": 39 },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "jenkins_host": "jenkins.fixture.invalid",
+      "job": "infra/terraform-apply",
+      "build_number": 39,
+      "state": "aborted",
+      "finished": true,
+      "ok": false,
+      "aborted": true,
+      "action_sent": "stop"
+    }
+  }
+}

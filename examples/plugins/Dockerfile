@@ -8,7 +8,7 @@
 # demo set on an install (deploy/terraform/agent-alex/example_plugins.tf).
 # Both stages name the same Alpine release, so the node binary copied into the runtime stage runs on the musl it
 # was built against.
-FROM node:22-alpine3.25 AS build
+FROM node:22-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /src
 
 COPY sdk/plugin-ts/package.json sdk/plugin-ts/package-lock.json sdk/plugin-ts/
@@ -38,7 +38,7 @@ RUN set -eu; \
 
 # The runtime stage: plain Alpine (busybox sh and wget for run-fixtures.sh and its health check), the node binary
 # and the built plugins. No npm, yarn, corepack, compiler or package cache.
-FROM public.ecr.aws/docker/library/alpine:3.25
+FROM public.ecr.aws/docker/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 COPY --from=build /node/ /
 ENV NODE_ENV=production
 WORKDIR /app

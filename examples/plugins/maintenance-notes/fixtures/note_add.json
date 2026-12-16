@@ -1,0 +1,17 @@
+{
+  "tool": "note_add",
+  "arguments": {"service": "billing-api", "text": "Certificate rotated."},
+  "secrets": {"NOTES_TOKEN": "stand-in-value-of-a-recording"},
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://notes.example.com/v1/services/billing-api/notes",
+        "headers": {"Content-Type": "application/json", "Authorization": "Bearer stand-in-value-of-a-recording"},
+        "body": {"text": "Certificate rotated."}
+      },
+      "response": {"status": 201, "body": {"id": "n-8", "created_at": "2026-12-02T09:30:00Z"}}
+    }
+  ],
+  "expect": {"ok": true, "status": 201, "fields": {"id": "n-8", "created_at": "2026-12-02T09:30:00Z"}}
+}

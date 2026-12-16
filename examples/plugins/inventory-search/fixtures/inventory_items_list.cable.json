@@ -1,0 +1,18 @@
+{
+  "arguments": { "query": "cable" },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "query": "cable",
+      "count": 3,
+      "pages": 1,
+      "complete": true,
+      "items": [
+        { "id": "itm-0004", "name": "Patch cable 2m", "location": "store-1/bin-12" },
+        { "id": "itm-0005", "name": "Patch cable 5m", "location": "store-1/bin-12" },
+        { "id": "itm-0006", "name": "Power cable C13", "location": null }
+      ]
+    }
+  }
+}

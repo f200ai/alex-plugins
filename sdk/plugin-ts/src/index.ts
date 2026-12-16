@@ -42,6 +42,7 @@ export {
   MANIFEST_SDK,
   MANIFEST_URI,
   MAX_TIMEOUT_SECONDS,
+  RESERVED_ENV_PREFIX,
   configValueProblem,
   defaultAccessForTier,
   manifestProblems,

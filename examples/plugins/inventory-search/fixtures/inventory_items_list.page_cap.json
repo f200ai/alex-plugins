@@ -1,0 +1,12 @@
+{
+  "arguments": { "max_pages": 2 },
+  "expect": {
+    "is_error": false,
+    "structured_content": {
+      "source": "fixture",
+      "count": 6,
+      "pages": 2,
+      "complete": false
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "arguments": { "max_pages": 0 },
+  "expect": {
+    "is_error": true
+  }
+}

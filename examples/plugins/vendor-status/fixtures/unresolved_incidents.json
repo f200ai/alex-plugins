@@ -1,0 +1,42 @@
+{
+  "tool": "unresolved_incidents",
+  "arguments": {},
+  "exchanges": [
+    {
+      "request": {"method": "GET", "url": "https://www.githubstatus.com/api/v2/incidents/unresolved.json"},
+      "response": {
+        "status": 200,
+        "body": {
+          "page": {"name": "Status", "updated_at": "2026-12-01T10:00:00Z"},
+          "incidents": [
+            {
+              "name": "Delayed workflow runs",
+              "status": "investigating",
+              "impact": "minor",
+              "started_at": "2026-12-01T09:50:00Z",
+              "updated_at": "2026-12-01T09:58:00Z",
+              "incident_updates": [{"body": "We are investigating delays in queued workflow runs."}],
+              "shortlink": "https://status.example.com/i/1"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "status": 200,
+    "fields": {"page": "Status", "unresolved_total": 1},
+    "items": [
+      {
+        "name": "Delayed workflow runs",
+        "status": "investigating",
+        "impact": "minor",
+        "started_at": "2026-12-01T09:50:00Z",
+        "updated_at": "2026-12-01T09:58:00Z",
+        "latest_update": "We are investigating delays in queued workflow runs.",
+        "link": "https://status.example.com/i/1"
+      }
+    ]
+  }
+}

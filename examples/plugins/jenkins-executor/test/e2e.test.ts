@@ -1,150 +1,10 @@
 // End to end with the SDK's test kit: it plays Alex (a signed caller token per call) and answers ctx.http
-// with a small in-memory Jenkins at the default JENKINS_URL, written from the Jenkins remote access API docs.
-import { startTestPlugin, type HttpMock, type TestPlugin } from '@f200/alex-plugin/testing';
+// with the in-memory Jenkins of fake_jenkins.ts at the default JENKINS_URL.
+import { startTestPlugin, type TestPlugin } from '@f200/alex-plugin/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { jenkinsExecutor } from '../src/plugin.ts';
-
-const HOST = 'jenkins.example.com';
-const USER = 'alex-bot';
-const TOKEN = 'jenkins-test-token-91fe';
-const JOB = 'infra/terraform-apply';
-
-interface Script {
-  /** Looks at the queue item that still find it queued. */
-  queuedPolls: number;
-  /** Looks at the build that still find it running. */
-  runningPolls: number;
-  result: string | null;
-  log: string;
-  why?: string;
-}
-
-interface MockJenkins {
-  scripts: Map<string, Script>;
-  queue: Map<number, { job: string; polls: number; build?: number }>;
-  builds: Map<string, { script: Script; polls: number }>;
-  triggered: { job: string; form: URLSearchParams }[];
-  failWith?: number;
-}
-
-/** `/job/infra/job/terraform-apply/...` becomes `infra/terraform-apply` and the rest of the path. */
-function splitJob(pathname: string): { job: string; rest: string[] } {
-  const parts = pathname.split('/').filter((part) => part !== '');
-  const names: string[] = [];
-  while (parts[0] === 'job' && parts[1] !== undefined) {
-    names.push(decodeURIComponent(parts[1]));
-    parts.splice(0, 2);
-  }
-  return { job: names.join('/'), rest: parts };
-}
-
-function jenkinsMocks(jenkins: MockJenkins): HttpMock[] {
-  const basic = `Basic ${Buffer.from(`${USER}:${TOKEN}`).toString('base64')}`;
-  const guard = (request: Request) =>
-    request.headers.get('authorization') !== basic
-      ? { status: 401, body: 'Unauthorized' }
-      : jenkins.failWith !== undefined
-        ? { status: jenkins.failWith, body: `oops, token ${TOKEN}` }
-        : undefined;
-  let nextQueue = 300;
-  let nextBuild = 7;
-  const buildJson = (job: string, number: number) => {
-    const build = jenkins.builds.get(`${job}#${number}`);
-    if (build === undefined) {
-      return { status: 404, body: 'Not Found' };
-    }
-    const running = build.polls < build.script.runningPolls;
-    build.polls += 1;
-    return {
-      body: {
-        number,
-        url: `https://${HOST}/job/infra/job/terraform-apply/${number}/`,
-        building: running,
-        result: running ? null : build.script.result,
-        duration: running ? 0 : 61_000,
-        timestamp: Date.parse('2026-12-01T10:00:00.000Z'),
-      },
-    };
-  };
-  return [
-    {
-      method: 'POST',
-      host: HOST,
-      path: /\/buildWithParameters$/,
-      respond: async (request) => {
-        const refused = guard(request);
-        if (refused !== undefined) {
-          return refused;
-        }
-        const { job } = splitJob(new URL(request.url).pathname);
-        if (!jenkins.scripts.has(job)) {
-          return { status: 404, body: 'Not Found' };
-        }
-        jenkins.triggered.push({ job, form: new URLSearchParams(await request.text()) });
-        const id = nextQueue++;
-        jenkins.queue.set(id, { job, polls: 0 });
-        return { status: 201, headers: { location: `https://${HOST}/queue/item/${id}/` } };
-      },
-    },
-    {
-      method: 'GET',
-      host: HOST,
-      path: /^\/queue\/item\/\d+\/api\/json$/,
-      respond: (request) => {
-        const refused = guard(request);
-        if (refused !== undefined) {
-          return refused;
-        }
-        const id = Number(new URL(request.url).pathname.split('/')[3]);
-        const item = jenkins.queue.get(id);
-        if (item === undefined) {
-          return { status: 404, body: 'Not Found' };
-        }
-        const script = jenkins.scripts.get(item.job) as Script;
-        const task = {
-          url: `https://${HOST}/${item.job
-            .split('/')
-            .map((name) => `job/${name}/`)
-            .join('')}`,
-        };
-        if (item.polls < script.queuedPolls) {
-          item.polls += 1;
-          return { body: { id, task, why: script.why ?? 'Waiting for next available executor' } };
-        }
-        if (item.build === undefined) {
-          item.build = nextBuild++;
-          jenkins.builds.set(`${item.job}#${item.build}`, { script, polls: 0 });
-        }
-        return { body: { id, task, executable: { number: item.build } } };
-      },
-    },
-    {
-      method: 'GET',
-      host: HOST,
-      path: /^\/job\/.+\/\d+\/api\/json$/,
-      respond: (request) => {
-        const { job, rest } = splitJob(new URL(request.url).pathname);
-        return guard(request) ?? buildJson(job, Number(rest[0]));
-      },
-    },
-    {
-      method: 'GET',
-      host: HOST,
-      path: /^\/job\/.+\/\d+\/consoleText$/,
-      respond: (request) => {
-        const { job, rest } = splitJob(new URL(request.url).pathname);
-        const build = jenkins.builds.get(`${job}#${rest[0]}`);
-        return (
-          guard(request) ??
-          (build === undefined
-            ? { status: 404, body: 'Not Found' }
-            : { headers: { 'content-type': 'text/plain' }, body: build.script.log })
-        );
-      },
-    },
-  ];
-}
+import { fakeJenkins, HOST, JOB, jenkinsMocks, TOKEN, USER, type FakeJenkins, type Script } from './fake_jenkins.ts';
 
 const FAILED_LOG = [
   'Started by user alex-bot',
@@ -160,12 +20,12 @@ const FAILED_LOG = [
 
 describe('jenkins-executor against Jenkins', () => {
   let kit: TestPlugin;
-  let jenkins: MockJenkins;
+  let jenkins: FakeJenkins;
   let logLines: string[];
 
   async function serve(scripts: Record<string, Script>, env: Record<string, string> = {}): Promise<TestPlugin> {
     logLines = [];
-    jenkins = { scripts: new Map(Object.entries(scripts)), queue: new Map(), builds: new Map(), triggered: [] };
+    jenkins = fakeJenkins(scripts);
     kit = await startTestPlugin(jenkinsExecutor({ pollIntervalMs: 5 }), {
       env: { JENKINS_USER: USER, JENKINS_API_TOKEN: TOKEN, ...env },
       http: jenkinsMocks(jenkins),
@@ -209,6 +69,7 @@ describe('jenkins-executor against Jenkins', () => {
       ALEX_APPROVAL_ID: 'appr-12',
       ALEX_CALL_ID: trigger.structured?.['call_id'],
       ALEX_REQUESTED_BY: 'test-user@example.com',
+      cause: 'Requested in Alex by test-user@example.com, approval appr-12',
     });
 
     const status = await kit.call('jenkins_build_status', { job: JOB, queue_id: 300, wait_seconds: 5 });

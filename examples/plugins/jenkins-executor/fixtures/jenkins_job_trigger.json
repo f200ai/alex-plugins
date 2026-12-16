@@ -12,8 +12,9 @@
       "state": "running",
       "finished": false,
       "ok": false,
-      "queue_id": 501,
-      "build_number": 42,
+      "queue_id": 502,
+      "build_number": 43,
+      "reused": false,
       "approval_id": "apr-fixture-7"
     }
   }

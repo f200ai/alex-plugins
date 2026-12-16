@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json
 # tls-guard: a read-only plugin bundle over certificate transparency (crt.sh).
 #
 # What it can and cannot see: a bundle only sends HTTPS requests to the hosts it lists and maps
@@ -7,7 +8,7 @@
 # its issuer and validity. That answers "which certificates exist for this domain and when do they
 # expire", not "which certificate does this endpoint serve right now".
 #
-# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/plugins/bundles.md.
+# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>. See docs/bundles.md.
 name: tls-guard
 version: 1.0.0
 description: Certificates issued for a domain, from the crt.sh certificate transparency search. Read-only.

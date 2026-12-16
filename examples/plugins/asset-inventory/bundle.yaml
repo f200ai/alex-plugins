@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-bundle/v1/bundle.schema.json
+# asset-inventory: a read-only plugin bundle with a secret, a setting and a paged list.
+#
+# The tool sends the secret as a bearer token, reads the region from a setting and follows the
+# upstream's cursor until the list ends, so the answer says whether it is complete.
+# The secret's value is never in this file: after upload an admin sets it through the one-time link of
+#   mcp_connection_run action=secret_set connection=asset-inventory secret=INVENTORY_TOKEN
+#
+# Check: alex bundle validate    Test: alex bundle test    Upload: alex bundle upload
+name: asset-inventory
+version: 1.0.0
+description: Assets of the inventory API by region, read with an API token. Read-only.
+egress: [inventory.example.com]
+audit: {arguments: redacted}
+secrets:
+  - {name: INVENTORY_TOKEN, description: Read token of the inventory API}
+config:
+  - {name: REGION, description: Region the assets are listed for, type: string, default: eu}
+http_tools:
+  - name: assets_list
+    tier: read
+    description: Assets of the configured region, optionally of one kind, with owner and state.
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: {type: string, description: "Asset kind, e.g. disk or database.", maxLength: 40}
+    request:
+      method: GET
+      url: "https://inventory.example.com/v1/regions/{{config.REGION}}/assets"
+      query: {kind: "{{input.kind}}"}
+      auth: {scheme: bearer, secret: INVENTORY_TOKEN}
+    pagination: {type: cursor, cursor: /meta/next_cursor, param: cursor, max_pages: 5}
+    result:
+      items:
+        from: /data
+        limit: 200
+        fields: {id: /id, kind: /kind, owner: /owner, state: /state}
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}

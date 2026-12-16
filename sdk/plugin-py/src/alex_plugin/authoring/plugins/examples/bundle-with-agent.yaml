@@ -1,0 +1,50 @@
+# status-desk: a read-only bundle with one HTTP tool and one agent that uses it.
+#
+# Check:  mcp_connection_show view=bundle_check bundle=<this file's text>
+# Upload: mcp_connection_run action=bundle_upload bundle=<this file's text>
+# The agent arrives disabled; test it with chat_agent_run action=test before an admin enables it.
+name: status-desk
+version: 1.0.0
+description: Component health from a public status page, and an agent that answers "is it them or us". Read-only.
+egress: [www.githubstatus.com]
+audit: {arguments: redacted}
+http_tools:
+  - name: component_health
+    tier: read
+    description: Health of every component of the forge, from its public status page.
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties: {}
+    request:
+      method: GET
+      url: "https://www.githubstatus.com/api/v2/components.json"
+    result:
+      fields:
+        page: /page/name
+        page_updated_at: /page/updated_at
+        components_total: "#/components"
+      items:
+        from: /components
+        limit: 50
+        fields:
+          name: /name
+          status: /status
+          updated_at: /updated_at
+    limits: {max_response_bytes: 262144, timeout_seconds: 10}
+agents:
+  - name: status-desk
+    description: Says whether a failing pipeline is the forge's outage or ours.
+    tier: read
+    tools: [component_health, ci_pipeline_show]
+    system_prompt: |
+      You answer one question: is the failure the forge's or ours. Read the forge's component
+      health first, then the failing pipeline. Answer with the component status, the failing step
+      and which of the two it points to. You change nothing.
+    limits: {steps: 8, wall_seconds: 120}
+    expose: {mcp: true}
+    evals:
+      - name: reads-status-first
+        task: The deploy pipeline of the web service fails at checkout. Is it the forge or us?
+        expect_tools: [component_health]
+        answer_contains: [status]

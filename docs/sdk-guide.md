@@ -4,6 +4,10 @@ From an empty directory to a plugin Alex calls, in eight steps: init, fixtures, 
 lint, doctor, deploy. Every helper is in [sdk-reference.md](sdk-reference.md); the manifest the SDK
 generates for you is in [manifest.md](manifest.md).
 
+An SDK plugin is your own running server at an https URL your Alex install can reach. Alex does not
+host uploaded plugin code: you deploy and operate the server (step 8), and Alex connects to it.
+Only a bundle is uploaded.
+
 ## Bundle or SDK plugin
 
 Alex runs two kinds of plugin. Start with the lighter one that does the job.
@@ -18,7 +22,7 @@ Alex runs two kinds of plugin. Start with the lighter one that does the job.
 | Settings per connection (`config`) | no | yes |
 | Your own process, image and deployment | not needed | needed |
 | Fixture mode for demos and agent tests | no | yes |
-| Install from git with auto sync | yes | no (ship an image) |
+| Install from git, with diff, policy and rollback ([plugins-from-git.md](plugins-from-git.md)) | yes | no (ship an image) |
 
 Rule: if every tool is "send this request, map these fields", write a bundle. As soon as a tool
 needs code, write an SDK plugin.
@@ -51,8 +55,59 @@ git clone https://github.com/f200ai/alex-plugins
 uv add "alex-plugin @ git+https://github.com/f200ai/alex-plugins#subdirectory=sdk/plugin-py"
 ```
 
-`alex plugin init` sets this up for you. The `alex` CLI comes with your Alex install. A TypeScript
-plugin needs Node.js 22 or newer and npm, a Python plugin needs uv; `alex plugin doctor` checks them.
+`alex plugin init` sets this up for you: a TypeScript plugin depends on
+`file:../alex-plugins/sdk/plugin-ts`, so create it beside the clone (or change the path in its
+`package.json`), and a Python plugin pins the SDK tag of the public repository. A TypeScript plugin
+needs Node.js 22 or newer and npm, a Python plugin needs uv; `alex plugin doctor` checks them.
+
+## Get the alex CLI
+
+Every release of the public repository carries the `alex` CLI as `alex-<os>-<arch>` for `linux` and
+`darwin`, `amd64` and `arm64`, with `SHA256SUMS`. It is distributed there only: there is no npm,
+PyPI or Homebrew package. Download the binary of your platform and the checksums, check, install:
+
+```bash
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m); case "$arch" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
+base=https://github.com/f200ai/alex-plugins/releases/latest/download
+curl -fsSLO "$base/alex-$os-$arch"
+curl -fsSLO "$base/SHA256SUMS"
+grep " alex-$os-$arch\$" SHA256SUMS | shasum -a 256 -c -   # must print: alex-<os>-<arch>: OK
+install -m 0755 "alex-$os-$arch" /usr/local/bin/alex      # or any directory on your PATH
+```
+
+For a fixed release, replace `latest/download` with `download/<tag>`. Do not install a binary whose
+checksum line is not `OK`.
+
+`alex plugin init`, `validate`, `lint`, `test`, `dev` and `call` work on your machine alone. The
+commands that talk to an Alex install (`alex plugin register`, `alex plugin doctor --url`) need its
+address and a token:
+
+```bash
+export ALEX_URL=https://alex.example.com                 # the base URL of your install
+export ALEX_TOKEN=$(alex login --email you@example.com)  # prints the token
+```
+
+`alex login` reads the password from `ALEX_AUTH_PASSWORD` or, when that is unset, from standard
+input; add `--code <code>` when the user has a second factor.
+
+## Authoring skills and guides
+
+The same authoring kit ships in four places, all copies of one source made by
+`integrations/agent-clients/sync.sh`:
+
+- **Both SDK packages.** The agent skills plugin-author, bundle-author, agent-author, workflow-author and
+  plugins-from-git (`skills/<name>/SKILL.md`), these guides (`plugins/*.md`) and the worked examples
+  (`plugins/examples/*`, workflow-approval.yaml among them). TypeScript: `authoring/` in
+  `@f200/alex-plugin`, readable as `@f200/alex-plugin/authoring/...`. Python: `alex_plugin/authoring/`,
+  readable with `importlib.resources.files("alex_plugin") / "authoring"`. Copy a skill folder into your
+  agent client's skills folder (for Claude Code, `.claude/skills/`).
+- **The MCP server.** The skills over the skills extension, the guides and examples as
+  `aidevops://reference` resources, and the `/plugin_new`, `/bundle_new`, `/agent_new` and
+  `/workflow_new` prompts.
+- **The web console.** Setup, Dev Kit, Authoring reference (`/dev-kit/authoring`) lists every skill and
+  document with a Copy button for each, and the commands that connect a client to the MCP server.
+- **The agent client bundles** for Claude Code, Codex and Cursor in `integrations/agent-clients`.
 
 ## The flow
 
@@ -185,8 +240,11 @@ It needs:
 | each secret | By its declared name, from your secret store. |
 | each setting | By its declared name, as set on the connection in Alex. |
 
-Outbound traffic should leave only to the hosts in `egress`. The plugin can start before
-`connection_id` is known; it answers `/readyz` with 503 until its configuration is complete.
+Outbound traffic should leave only to the hosts in `egress`. The plugin does not start without
+`ALEX_ISSUER` and `ALEX_PLUGIN_AUDIENCE`, and the connection id is known only after the add: start
+it the first time with the placeholder `ALEX_PLUGIN_AUDIENCE=plugin:unregistered`. It then serves
+its manifest and `tools/list`, which is all the checks and the add need, refuses every tool call,
+and answers `/readyz` with 503 until the rest of its configuration is complete.
 
 ```bash
 alex plugin register --dir . --url https://plugin.example.com/mcp
@@ -195,6 +253,56 @@ alex plugin register --dir . --url https://plugin.example.com/mcp
 asks Alex to add the connection, and prints its id, the audience and the issuer. Set the audience,
 restart the plugin, and refresh the connection in Alex: its tools wait for an admin's review.
 Secrets and settings are set on the connection in Alex.
+
+### 9. After register: secrets, config, enable, verify
+
+Each step is one MCP call to the install (`alex mcp` serves its MCP endpoint to a local agent):
+
+| Step | MCP call |
+| --- | --- |
+| Refresh the tools after the restart | `mcp_connection_run action=refresh connection=<name>` |
+| Set each declared secret | `mcp_connection_run action=secret_set connection=<name> secret=<NAME>`: answers with a one-time link to a form where a person types the value; the value is never an argument |
+| Set each declared setting | `mcp_connection_run action=config_set connection=<name> setting=<NAME> value=<value>` |
+| See what is left | `mcp_connection_show view=plugin_secrets connection=<name>` (each secret set or not, `all_set`) and `mcp_connection_show view=plugin_config connection=<name>` (each setting, `ready`); the answer of the register call itself carries `next_steps`, the calls still to make, in order |
+| Enable the reviewed tools | `mcp_connection_run action=tools_set connection=<name> all=true enabled=true`, or one tool with `action=tool` |
+| Verify | call a tool, then `mcp_connection_show view=calls connection=<name>` lists the call with its outcome |
+
+An empty `next_steps` means nothing is left. A bundle has the same path with no
+server to host: [bundles.md](bundles.md), and `alex bundle init | validate | test | upload` is its
+CLI.
+
+Without the CLI, register and the steps before it are MCP calls too on the install, in this order, with the plugin
+running on `ALEX_ISSUER=<base URL of the install>` and `ALEX_PLUGIN_AUDIENCE=plugin:unregistered`:
+
+```
+mcp_connection_show view=plugin_check manifest=<text of plugin.yaml>
+mcp_connection_show view=plugin_check manifest=<text of plugin.yaml> url=<https url>/mcp
+mcp_connection_run action=add kind=plugin name=<name> url=<https url>/mcp
+mcp_connection_run action=refresh connection=<name>
+mcp_connection_show view=plugin_secrets connection=<name>
+mcp_connection_show view=plugin_config connection=<name>
+mcp_connection_show view=catalog connection=<name>
+mcp_connection_run action=only_enable connection=<name>
+mcp_connection_show view=upstream_call connection=<name> tool=<tool> arguments={...}
+```
+
+- `plugin_check` is `alex plugin validate` and, with `url`, `alex plugin doctor --url` plus the
+  listed tools against the manifest: `ok`, the checks `passed`, `failed` and `not_run`, and
+  `findings` as `{rule, path, message, fix}`. It stores nothing. The manifest alone needs read
+  access; a `url` needs the permission to manage connections. A URL that does not answer is
+  `ok: false`, and the findings name the URL and the failed checks.
+- `add` answers `added.plugin` with `connection_id`, `audience` (`plugin:<connection id>`),
+  `issuer`, `jwks_url` and `tools_to_review`, as `alex plugin register` prints them. Replace the
+  placeholder: set `ALEX_ISSUER` and `ALEX_PLUGIN_AUDIENCE` from them and restart the plugin
+  before the refresh.
+  Where approvals are on, the first `add` answers `applied: false` with the review URL; run the
+  same call again once another person approved it.
+- The address guard refuses a loopback or public address unless `allowed_host` is the URL's own
+  host; give it on `plugin_check` and on `add` alike.
+- `secret_set` never takes a value as an argument: it asks for the value in a masked form (MCP
+  elicitation) or answers with a one-time link to the secret form; `config_set` sets a declared
+  setting.
+- The MCP workflow `plugin_onboarding` gives an agent these steps in order.
 
 ## Machine output
 

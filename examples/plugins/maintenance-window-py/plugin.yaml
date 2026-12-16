@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json
+name: maintenance-window
+version: 0.1.0
+sdk: '1.1'
+tools:
+- name: maintenance_window_list
+  title: List maintenance windows
+  tier: read
+  default_access: allow
+  description: Lists the maintenance windows the maintenance API knows, for one service or all, sorted by start, with their count and whether the listing is complete.
+  examples:
+  - arguments:
+      service: billing
+    description: The windows of the billing service.
+  timeout_seconds: 30
+  idempotent: true
+- name: maintenance_window_create
+  title: Create a maintenance window
+  tier: change
+  default_access: ask
+  description: Creates a maintenance window for a service, on behalf of the caller, once a person has approved the call. A repeat creates a second window.
+  examples:
+  - arguments:
+      service: billing
+      starts_at: '2027-01-05T02:00:00Z'
+      duration_minutes: 90
+      reason: Database minor version upgrade
+    description: A 90-minute window for the billing service.
+  timeout_seconds: 30
+secrets:
+- name: MAINTENANCE_API_TOKEN
+  description: Bearer token of the maintenance API.
+config:
+- name: MAINTENANCE_API_URL
+  description: Base URL of the maintenance API. Its host must be in egress.
+  type: string
+  default: https://maintenance.example.com
+egress:
+- maintenance.example.com
+audit:
+  arguments: hash

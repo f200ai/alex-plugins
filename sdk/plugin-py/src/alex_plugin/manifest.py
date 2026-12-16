@@ -16,6 +16,9 @@ MANIFEST_URI = "alex-plugin://manifest"
 """URI of the MCP resource that serves the manifest."""
 MANIFEST_MIME_TYPE = "application/yaml"
 MANIFEST_FILE = "plugin.yaml"
+MANIFEST_SCHEMA_URL = "https://f200.tech/schemas/plugin-manifest/v1/plugin.schema.json"
+"""Where the published manifest v1 schema lives; the first line of plugin.yaml points an editor at it."""
+MANIFEST_SCHEMA_LINE = f"# yaml-language-server: $schema={MANIFEST_SCHEMA_URL}\n"
 
 MANIFEST_SDK = "1.1"
 """The plugin SDK contract this package writes into the manifest field `sdk`. Manifest v1 is major 1."""
@@ -367,7 +370,8 @@ def manifest_problems(manifest: Mapping[str, Any]) -> list[DefinitionProblem]:
 
 
 def manifest_yaml(manifest: Mapping[str, Any]) -> str:
-    """The manifest as the text of plugin.yaml. The same input always gives the same bytes."""
+    """The manifest as the text of plugin.yaml, after the yaml-language-server schema line. The same input
+    always gives the same bytes."""
     text: str = yaml.safe_dump(
         json.loads(json.dumps(manifest)),
         sort_keys=False,
@@ -375,7 +379,7 @@ def manifest_yaml(manifest: Mapping[str, Any]) -> str:
         default_flow_style=False,
         width=2**31 - 1,
     )
-    return text
+    return MANIFEST_SCHEMA_LINE + text
 
 
 def manifest_schema_text() -> str:

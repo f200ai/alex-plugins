@@ -14,8 +14,8 @@ protocol 2026-07-28) so that a plugin written with it is valid by construction:
 - `ctx.http` keeps every request inside the declared egress, with timeouts, retries and a size cap;
 - fixture mode (`ALEX_PLUGIN_FIXTURES=1`) answers without the upstream system, for demos and tests.
 
-Requires Node.js 22 or newer. Guides: [writing a plugin](../../docs/plugins/sdk-guide.md),
-[SDK reference](../../docs/plugins/sdk-reference.md), [manifest](../../docs/plugins/manifest.md).
+Requires Node.js 22 or newer. Guides: [writing a plugin](../../docs/sdk-guide.md),
+[SDK reference](../../docs/sdk-reference.md), [manifest](../../docs/manifest.md).
 
 ## Install
 
@@ -208,7 +208,7 @@ whether it is set, and `get` still throws while it is not. The manifest carries 
 `config` declares non-secret settings (`string`, `number`, `boolean`, `enum`) that the admin sets per
 connection in Alex; they arrive as environment variables of the same name. `ctx.config.get('NAME')`
 returns the typed value or the default; `string`, `number` and `boolean` throw `ConfigError` when there
-is no value of that type. Rules: [manifest.md](../../docs/plugins/manifest.md#settings).
+is no value of that type. Rules: [manifest.md](../../docs/manifest.md#settings).
 
 ## Helpers
 
@@ -223,7 +223,7 @@ is no value of that type. Rules: [manifest.md](../../docs/plugins/manifest.md#se
 | `ctx.progress(fraction, message)`    | An MCP progress notification, when the client asked for one.                                      |
 | `@f200/alex-plugin/testing`          | `startTestPlugin`: caller tokens, an MCP client and `ctx.http` mocks, in process.                 |
 
-Every export, with the rules behind it: [sdk-reference.md](../../docs/plugins/sdk-reference.md).
+Every export, with the rules behind it: [sdk-reference.md](../../docs/sdk-reference.md).
 
 ## Fixture mode
 
@@ -252,6 +252,14 @@ One JSON object per line on stdout:
 
 `ctx.log` is bound to the plugin, the tool and the call id; a handler cannot overwrite those fields.
 Arguments and results are not logged by the SDK.
+
+## Authoring skills and guides
+
+The package ships the authoring kit under `authoring/`: the agent skills `skills/<name>/SKILL.md`
+(plugin-author, bundle-author, agent-author, workflow-author, plugins-from-git) and the plugin guides
+and worked examples `plugins/*.md`, `plugins/examples/*`. Copy a skill into your agent client's skills
+folder, for example `cp -r node_modules/@f200/alex-plugin/authoring/skills/plugin-author .claude/skills/`,
+or resolve one with `import.meta.resolve('@f200/alex-plugin/authoring/plugins/agents.md')`.
 
 ## Development
 

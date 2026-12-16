@@ -1,0 +1,48 @@
+{
+  "tool": "assets_list",
+  "arguments": {"kind": "disk"},
+  "secrets": {"INVENTORY_TOKEN": "stand-in-value-of-a-recording"},
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://inventory.example.com/v1/regions/eu/assets?kind=disk",
+        "headers": {"Authorization": "Bearer stand-in-value-of-a-recording"}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [
+            {"id": "a-1", "kind": "disk", "owner": "team-storage", "state": "in_use"},
+            {"id": "a-2", "kind": "disk", "owner": "team-storage", "state": "spare"}
+          ],
+          "meta": {"next_cursor": "p2"}
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://inventory.example.com/v1/regions/eu/assets?cursor=p2&kind=disk",
+        "headers": {"Authorization": "Bearer stand-in-value-of-a-recording"}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [{"id": "a-3", "kind": "disk", "owner": "team-data", "state": "in_use"}],
+          "meta": {"next_cursor": ""}
+        }
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "status": 200,
+    "items": [
+      {"id": "a-1", "kind": "disk", "owner": "team-storage", "state": "in_use"},
+      {"id": "a-2", "kind": "disk", "owner": "team-storage", "state": "spare"},
+      {"id": "a-3", "kind": "disk", "owner": "team-data", "state": "in_use"}
+    ],
+    "complete": true
+  }
+}

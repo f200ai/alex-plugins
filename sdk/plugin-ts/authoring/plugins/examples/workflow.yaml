@@ -1,0 +1,16 @@
+# A custom workflow: every critical alert posts one line to the on-call channel.
+#
+# Dry run: self_automation_show view=workflow_test_fire definition=<this file's text>
+#          sample={kind: alert_received, payload: {severity: critical, service: checkout}}
+# Store:   self_automation_run action=workflow_create definition=<this file's text> disabled=true
+# Enable:  self_automation_run action=workflow_enable id=<id from view=workflows>
+name: Critical alert to on-call
+trigger:
+  type: event
+  event:
+    kind: alert_received
+    filters:
+      - {field: severity, op: equals, value: critical}
+actions:
+  - {type: notify, channel: slack, to: "#on-call", message: "{{workflow}} fired for {{event.service}}"}
+autonomy: notify_only

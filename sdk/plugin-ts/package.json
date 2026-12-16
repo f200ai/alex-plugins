@@ -24,11 +24,13 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
-    "./plugin.schema.json": "./schema/plugin.schema.json"
+    "./plugin.schema.json": "./schema/plugin.schema.json",
+    "./authoring/*": "./authoring/*"
   },
   "files": [
     "dist",
     "schema",
+    "authoring",
     "README.md",
     "LICENSE"
   ],

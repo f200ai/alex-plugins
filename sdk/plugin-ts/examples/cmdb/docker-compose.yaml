@@ -1,4 +1,4 @@
-# The cmdb example plugin in fixture mode: no CMDB needed. Runbook: docs/plugins/poc-runbook.md.
+# The cmdb example plugin in fixture mode: no CMDB needed. Walkthrough: README.md beside this file.
 # Required: ALEX_ISSUER and ALEX_PLUGIN_AUDIENCE. For a real CMDB, drop ALEX_PLUGIN_FIXTURES and set
 # CMDB_TOKEN (and CMDB_URL when it is not https://cmdb.example.com).
 #   docker compose -f examples/cmdb/docker-compose.yaml up --build -d

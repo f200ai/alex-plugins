@@ -1,0 +1,19 @@
+{
+  "arguments": { "job": "infra/terraform-apply", "build_number": 41 },
+  "expect": {
+    "structured_content": {
+      "source": "fixture",
+      "build_number": 41,
+      "state": "succeeded",
+      "ok": true,
+      "requested_by": "ana@example.com",
+      "approval_id": "apr-fixture-1",
+      "call_id": "call-fixture-1",
+      "change_id": "chg-fixture-1",
+      "pull_request": "platform/network#12",
+      "causes": ["Started by user alex-bot"],
+      "plan_missing": ["tfplan", "tfplan.json"],
+      "plan_complete": false
+    }
+  }
+}
